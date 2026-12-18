@@ -399,11 +399,11 @@
 }
 
 @if (promoModalOpen()) {
-  <div
-    role="dialog"
+  <dialog
+    open
     aria-modal="true"
     aria-labelledby="promo-modal-title"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-ink-black/45 p-4 backdrop-blur-xs"
+    class="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center bg-ink-black/45 p-4 backdrop-blur-xs"
   >
     <div
       class="surface-stadium w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 card-halo"
@@ -499,7 +499,7 @@
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 }
 
 <ll-confirm-reason-dialog
