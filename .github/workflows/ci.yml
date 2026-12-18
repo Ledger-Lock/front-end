@@ -1,4 +1,4 @@
-name: LedgerLock Front-End CI/CD Pipeline
+name: Ledger Lock Front-End CI/CD Pipeline
 
 on:
   push:
