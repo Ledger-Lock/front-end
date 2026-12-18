@@ -260,7 +260,7 @@ describe('WalletComponent', () => {
     fixture.detectChanges();
     const topUpOption = Array.from(
       fixture.nativeElement.querySelectorAll(
-        'button[role="option"]',
+        'button[role="menuitemradio"]',
       ) as NodeListOf<HTMLButtonElement>,
     ).find((btn) => btn.textContent?.includes('TOP UP'));
     topUpOption?.click();
@@ -281,7 +281,7 @@ describe('WalletComponent', () => {
     fixture.detectChanges();
     const oldestOption = Array.from(
       fixture.nativeElement.querySelectorAll(
-        'button[role="option"]',
+        'button[role="menuitemradio"]',
       ) as NodeListOf<HTMLButtonElement>,
     ).find((btn) => btn.textContent?.includes('Oldest first'));
     oldestOption?.click();
@@ -315,7 +315,7 @@ describe('WalletComponent', () => {
       topUp: () => topUpSubject.asObservable(),
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     // Opening modal alone should only have triggered 1 initial ledger load
@@ -354,7 +354,7 @@ describe('WalletComponent', () => {
     fixture.detectChanges();
 
     expect(toastSpy.success).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
     expect(getMyWalletSpy).toHaveBeenCalledTimes(2);
     expect(getMyTransactionsSpy).toHaveBeenCalledTimes(2);
   });
@@ -365,7 +365,7 @@ describe('WalletComponent', () => {
       initialParams: { modal: 'top-up' },
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     const methodTrigger = dialog.querySelector(
       'button[aria-label="Funding method"]',
     ) as HTMLButtonElement;
@@ -373,7 +373,7 @@ describe('WalletComponent', () => {
     fixture.detectChanges();
 
     const agentCashOption = Array.from(
-      dialog.querySelectorAll('button[role="option"]') as NodeListOf<HTMLButtonElement>,
+      dialog.querySelectorAll('button[role="menuitemradio"]') as NodeListOf<HTMLButtonElement>,
     ).find((btn) => btn.textContent?.includes('Agent Cash Deposit'));
     expect(agentCashOption).toBeTruthy();
 

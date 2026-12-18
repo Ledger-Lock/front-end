@@ -171,26 +171,26 @@
             <div class="mt-0.5 font-mono text-xs text-granite">Ref: {{ q.billReference }}</div>
           </div>
 
-          <dl class="space-y-2.5 text-sm">
+          <div class="space-y-2.5 text-sm">
             <div class="flex items-center justify-between">
-              <dt class="text-granite">Bill amount</dt>
-              <dd class="font-medium text-ink-black tabular-nums">
+              <span class="text-granite">Bill amount</span>
+              <span class="font-medium text-ink-black tabular-nums">
                 {{ q.billAmount | egpCurrency }}
-              </dd>
+              </span>
             </div>
             <div class="flex items-center justify-between">
-              <dt class="text-granite">Service fee</dt>
-              <dd class="font-medium text-ink-black tabular-nums">
+              <span class="text-granite">Service fee</span>
+              <span class="font-medium text-ink-black tabular-nums">
                 {{ q.serviceFee | egpCurrency }}
-              </dd>
+              </span>
             </div>
             <div
               class="flex items-center justify-between border-t border-dust-taupe/70 pt-3 text-base font-semibold text-ink-black"
             >
-              <dt>Total debit</dt>
-              <dd class="tabular-nums">{{ q.totalAmount | egpCurrency }}</dd>
+              <span>Total debit</span>
+              <span class="tabular-nums">{{ q.totalAmount | egpCurrency }}</span>
             </div>
-          </dl>
+          </div>
 
           @if (isAgent()) {
             <div class="pt-2">

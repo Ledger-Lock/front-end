@@ -169,7 +169,7 @@ describe('BillerCatalogComponent', () => {
       initialParams: { modal: 'create-biller' },
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     const codeInput = dialog.querySelector('input[formControlName="code"]') as HTMLInputElement;
@@ -186,7 +186,7 @@ describe('BillerCatalogComponent', () => {
     protocolTrigger.click();
     fixture.detectChanges();
     const batchOption = Array.from(
-      dialog.querySelectorAll('button[role="option"]') as NodeListOf<HTMLButtonElement>,
+      dialog.querySelectorAll('button[role="menuitemradio"]') as NodeListOf<HTMLButtonElement>,
     ).find((o) => o.textContent?.includes('BATCH_CSV'));
     batchOption?.click();
     fixture.detectChanges();
@@ -201,7 +201,7 @@ describe('BillerCatalogComponent', () => {
       protocol: 'BATCH_CSV',
     });
     expect(toastSpy.success).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
   });
 
   it('adds a service to a biller via ?modal=add-service dialog', () => {
@@ -209,7 +209,7 @@ describe('BillerCatalogComponent', () => {
       initialParams: { modal: 'add-service', biller: 'ELECTRO_CAIRO' },
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     const svcCode = dialog.querySelector('input[formControlName="code"]') as HTMLInputElement;
@@ -234,7 +234,7 @@ describe('BillerCatalogComponent', () => {
       fields: [{ name: 'accountNumber', label: 'Account Number', required: true }],
     });
     expect(toastSpy.success).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
   });
 
   it('edits an existing biller via Edit button and updateBiller', () => {
@@ -246,7 +246,7 @@ describe('BillerCatalogComponent', () => {
     editBtn?.click();
     fixture.detectChanges();
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     const nameInput = dialog.querySelector('input[formControlName="name"]') as HTMLInputElement;

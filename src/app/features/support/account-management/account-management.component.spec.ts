@@ -229,7 +229,7 @@ describe('AccountManagementComponent', () => {
     fixture.detectChanges();
 
     const confirmBtn = fixture.nativeElement.querySelector(
-      '[role="dialog"] button[type="submit"]',
+      'dialog button[type="submit"]',
     ) as HTMLButtonElement;
     confirmBtn.click();
     fixture.detectChanges();
@@ -255,7 +255,7 @@ describe('AccountManagementComponent', () => {
     fixture.detectChanges();
 
     const blockConfirmBtn = fixture.nativeElement.querySelector(
-      '[role="dialog"] button[type="submit"]',
+      'dialog button[type="submit"]',
     ) as HTMLButtonElement;
     blockConfirmBtn.click();
     fixture.detectChanges();
@@ -287,7 +287,7 @@ describe('AccountManagementComponent', () => {
       initialParams: { modal: 'provision' },
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     const setInput = (selector: string, value: string) => {

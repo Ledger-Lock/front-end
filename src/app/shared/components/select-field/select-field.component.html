@@ -4,7 +4,7 @@
     [attr.id]="inputId()"
     [attr.aria-label]="ariaLabel()"
     [attr.aria-expanded]="isOpen()"
-    aria-haspopup="listbox"
+    aria-haspopup="menu"
     [disabled]="isDisabled()"
     (click)="toggleMenu()"
     class="flex min-h-11 w-full items-center justify-between gap-3 rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-left text-sm text-ink-black transition-colors focus:border-ink-black focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -27,15 +27,15 @@
 
   @if (isOpen()) {
     <div
-      role="listbox"
+      role="menu"
       [attr.aria-label]="ariaLabel() ?? placeholder()"
       class="card-halo absolute left-0 z-40 mt-2 max-h-64 w-full min-w-[200px] overflow-y-auto rounded-[20px] border border-dust-taupe bg-lifted-cream p-1.5"
     >
       @for (opt of options(); track opt.value) {
         <button
           type="button"
-          role="option"
-          [attr.aria-selected]="opt.value === activeValue()"
+          role="menuitemradio"
+          [attr.aria-checked]="opt.value === activeValue()"
           [disabled]="opt.disabled ?? false"
           (click)="selectOption(opt)"
           class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-canvas-cream disabled:cursor-not-allowed disabled:opacity-45"

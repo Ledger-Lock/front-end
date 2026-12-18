@@ -112,32 +112,32 @@
       </div>
     </div>
 
-    <dl class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-4">
+    <div class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-4">
       <div>
-        <dt class="text-xs text-granite">Bill Amount</dt>
-        <dd class="mt-1 text-lg font-medium text-ink-black tabular-nums">
+        <div class="text-xs text-granite">Bill Amount</div>
+        <div class="mt-1 text-lg font-medium text-ink-black tabular-nums">
           {{ p.billAmount | egpCurrency }}
-        </dd>
+        </div>
       </div>
       <div>
-        <dt class="text-xs text-granite">Service Fee</dt>
-        <dd class="mt-1 text-lg font-medium text-ink-black tabular-nums">
+        <div class="text-xs text-granite">Service Fee</div>
+        <div class="mt-1 text-lg font-medium text-ink-black tabular-nums">
           {{ p.serviceFee | egpCurrency }}
-        </dd>
+        </div>
       </div>
       <div>
-        <dt class="text-xs text-granite">Total Amount</dt>
-        <dd class="mt-1 text-lg font-semibold text-ink-black tabular-nums">
+        <div class="text-xs text-granite">Total Amount</div>
+        <div class="mt-1 text-lg font-semibold text-ink-black tabular-nums">
           {{ p.totalAmount | egpCurrency }}
-        </dd>
+        </div>
       </div>
       <div>
-        <dt class="text-xs text-granite">Biller Txn ID</dt>
-        <dd class="mt-1 truncate font-mono text-sm text-ink-black">
+        <div class="text-xs text-granite">Biller Txn ID</div>
+        <div class="mt-1 truncate font-mono text-sm text-ink-black">
           {{ p.billerTransactionId ?? 'Pending' }}
-        </dd>
+        </div>
       </div>
-    </dl>
+    </div>
   </section>
 
   <!-- URL-Synced Detail Tabs -->

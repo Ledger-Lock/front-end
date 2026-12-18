@@ -254,11 +254,11 @@
       [disabled]="topUpSubmitting()"
       class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
     ></button>
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby="topup-modal-title"
-      class="surface-stadium relative z-10 w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 card-halo"
+      class="surface-stadium relative z-10 m-0 w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
     >
       <div class="flex items-start justify-between gap-4">
         <div>
@@ -375,6 +375,6 @@
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   </div>
 }

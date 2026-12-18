@@ -164,7 +164,7 @@ describe('ReconciliationComponent', () => {
       uploadSettlementCsv: () => uploadSubject.asObservable(),
     });
 
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog).toBeTruthy();
 
     const billerTrigger = dialog.querySelector(
@@ -173,7 +173,7 @@ describe('ReconciliationComponent', () => {
     billerTrigger.click();
     fixture.detectChanges();
     const electroOption = Array.from(
-      dialog.querySelectorAll('button[role="option"]') as NodeListOf<HTMLButtonElement>,
+      dialog.querySelectorAll('button[role="menuitemradio"]') as NodeListOf<HTMLButtonElement>,
     ).find((o) => o.textContent?.includes('ElectroCo'));
     electroOption?.click();
     fixture.detectChanges();
@@ -207,7 +207,7 @@ describe('ReconciliationComponent', () => {
     fixture.detectChanges();
 
     expect(toastSpy.success).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
     expect(listReportsSpy).toHaveBeenCalledTimes(2);
   });
 });

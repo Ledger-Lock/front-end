@@ -115,24 +115,24 @@
       </div>
     </div>
 
-    <dl class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-3">
+    <div class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-3">
       <div>
-        <dt class="text-xs text-granite">Wallet ID</dt>
-        <dd class="mt-1 truncate font-mono text-sm text-ink-black">{{ w.walletId }}</dd>
+        <div class="text-xs text-granite">Wallet ID</div>
+        <div class="mt-1 truncate font-mono text-sm text-ink-black">{{ w.walletId }}</div>
       </div>
       <div>
-        <dt class="text-xs text-granite">Available Balance</dt>
-        <dd class="mt-1 text-xl font-medium text-ink-black tabular-nums">
+        <div class="text-xs text-granite">Available Balance</div>
+        <div class="mt-1 text-xl font-medium text-ink-black tabular-nums">
           {{ w.availableBalance | egpCurrency }}
-        </dd>
+        </div>
       </div>
       <div>
-        <dt class="text-xs text-granite">Held Balance</dt>
-        <dd class="mt-1 text-xl font-medium text-ink-black tabular-nums">
+        <div class="text-xs text-granite">Held Balance</div>
+        <div class="mt-1 text-xl font-medium text-ink-black tabular-nums">
           {{ w.heldBalance | egpCurrency }}
-        </dd>
+        </div>
       </div>
-    </dl>
+    </div>
   </section>
 
   <!-- Recent Ledger Entries -->
@@ -218,11 +218,11 @@
       [disabled]="provisionSubmitting()"
       class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
     ></button>
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby="provision-account-title"
-      class="surface-stadium relative z-10 max-h-[90svh] w-full max-w-lg overflow-y-auto border border-dust-taupe bg-lifted-cream p-7 card-halo"
+      class="surface-stadium relative z-10 m-0 max-h-[90svh] w-full max-w-lg overflow-y-auto border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
     >
       <div class="flex items-start justify-between gap-4">
         <div>
@@ -425,6 +425,6 @@
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   </div>
 }
