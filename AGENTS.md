@@ -33,6 +33,8 @@
 - **Clean Subscription & Polling Teardown:** Use `takeUntilDestroyed()` for all manual subscriptions and polling timers (e.g., `UNKNOWN` payment polling) so navigating away cancels in-flight work cleanly.
 - **Responsive Mobile-First & Touch Targets:** Keep primary interactive controls `>= 44px` per `DESIGN.md` and wrap wide tables in `overflow-x-auto` so mobile viewports never overflow horizontally.
 - **Copy-to-Clipboard for Financial IDs:** Provide one-click copy actions with toast confirmation for `paymentReference`, `idempotencyKey`, and `userId` UUIDs.
+- **Global Top Loading Bar & Local Loading States:** Keep `TopLoadingBarComponent` mounted in `App` (driven by `LoadingBarService`, `loadingBarInterceptor`, and Angular `Router` navigation events) while preserving local loading states (skeleton loaders, inline spinners, and disabled submit buttons) on every form, card, and data view.
+- **Below-the-Fold Footer & Full-Viewport Sections:** Keep the shell `<main>` container at full viewport minimum height (`min-h-svh`) and full-bleed hero/page sections sized to the viewport (`100svh`) so the footer never appears above the fold on initial load and is revealed only on scroll.
 - **Brand Naming:** Always write `Ledger Lock` (two words) in UI copy, titles, metadata, and docs; reserve `ledger-lock` for URLs/keys and `ledgerLock*`/`MISSING_IN_LEDGERLOCK` strictly for backend API fields/enums.
 
 ## 5. TDD, Code Quality & Course Compliance

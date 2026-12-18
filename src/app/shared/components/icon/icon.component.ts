@@ -13,11 +13,14 @@ export type IconName =
   | 'x'
   | 'alert'
   | 'clock'
+  | 'arrow-left'
   | 'arrow-right'
   | 'log-out'
   | 'menu'
   | 'refresh'
-  | 'copy';
+  | 'copy'
+  | 'eye'
+  | 'eye-off';
 
 @Component({
   selector: 'app-icon',
@@ -101,6 +104,10 @@ export type IconName =
           <circle cx="12" cy="12" r="10" />
           <polyline points="12 6 12 12 16 14" />
         }
+        @case ('arrow-left') {
+          <path d="m12 19-7-7 7-7" />
+          <path d="M19 12H5" />
+        }
         @case ('arrow-right') {
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />
@@ -124,6 +131,22 @@ export type IconName =
         @case ('copy') {
           <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
           <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        }
+        @case ('eye') {
+          <path
+            d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+          />
+          <circle cx="12" cy="12" r="3" />
+        }
+        @case ('eye-off') {
+          <path
+            d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
+          />
+          <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+          <path
+            d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+          />
+          <path d="m2 2 20 20" />
         }
       }
     </svg>
