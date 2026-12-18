@@ -142,6 +142,11 @@ describe('AccountManagementComponent', () => {
             block: blockSpy,
             unblock: unblockSpy,
             provisionAccount: provisionSpy,
+            searchAccounts: vi
+              .fn()
+              .mockReturnValue(
+                of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+              ),
           },
         },
         {

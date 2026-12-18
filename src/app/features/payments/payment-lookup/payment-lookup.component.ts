@@ -110,6 +110,7 @@ export class PaymentLookupComponent implements OnInit {
   });
 
   protected readonly queueFilterForm = this.fb.nonNullable.group({
+    query: [''],
     status: ['' as PaymentStatus | ''],
     billerCode: [''],
   });
@@ -162,6 +163,7 @@ export class PaymentLookupComponent implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
+        q: raw.query.trim() || null,
         status: raw.status || null,
         billerCode: raw.billerCode.trim().toUpperCase() || null,
         qPage: null,
@@ -171,10 +173,10 @@ export class PaymentLookupComponent implements OnInit {
   }
 
   resetQueueFilters(): void {
-    this.queueFilterForm.reset({ status: '', billerCode: '' });
+    this.queueFilterForm.reset({ query: '', status: '', billerCode: '' });
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { status: null, billerCode: null, qPage: null },
+      queryParams: { q: null, status: null, billerCode: null, qPage: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -318,30 +320,44 @@ export class PaymentLookupComponent implements OnInit {
       this.error.set(null);
     }
 
+    const q = (params.get('q') ?? '').trim();
     const statusParam = (params.get('status') ?? '').trim() as PaymentStatus | '';
     const billerCode = (params.get('billerCode') ?? '').trim().toUpperCase();
     const rawQPage = Number(params.get('qPage') ?? '0');
     const qPage = Number.isInteger(rawQPage) && rawQPage >= 0 ? rawQPage : 0;
     this.queuePage.set(qPage);
-    this.queueFilterForm.patchValue({ status: statusParam, billerCode }, { emitEvent: false });
+    this.queueFilterForm.patchValue(
+      { query: q, status: statusParam, billerCode },
+      { emitEvent: false },
+    );
 
-    const qKey = `${statusParam}|${billerCode}|${qPage}`;
+    const qKey = `${q}|${statusParam}|${billerCode}|${qPage}`;
     if (!ref && qKey !== this.lastQueueKey) {
       this.lastQueueKey = qKey;
-      this.loadQueue(statusParam, billerCode, qPage);
+      this.loadQueue(q, statusParam, billerCode, qPage);
     }
   }
 
   protected reloadQueue(): void {
     const raw = this.queueFilterForm.getRawValue();
-    this.loadQueue(raw.status, raw.billerCode.trim().toUpperCase(), this.queuePage());
+    this.loadQueue(
+      raw.query.trim(),
+      raw.status,
+      raw.billerCode.trim().toUpperCase(),
+      this.queuePage(),
+    );
   }
 
-  private loadQueue(status: PaymentStatus | '', billerCode: string, page: number): void {
+  private loadQueue(
+    query: string,
+    status: PaymentStatus | '',
+    billerCode: string,
+    page: number,
+  ): void {
     this.queueLoading.set(true);
     this.queueError.set(null);
     this.paymentApi
-      .listPayments({ status, billerCode, page, size: 10 })
+      .listPayments({ query, status, billerCode, page, size: 10 })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.queueLoading.set(false)),

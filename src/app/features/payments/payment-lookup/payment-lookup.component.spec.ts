@@ -153,6 +153,11 @@ describe('PaymentLookupComponent', () => {
           provide: PaymentApiService,
           useValue: {
             getPaymentByReference: getPaymentSpy,
+            listPayments: vi
+              .fn()
+              .mockReturnValue(
+                of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+              ),
             listNotifications: listNotificationsSpy,
             requestRefund: requestRefundSpy,
             approveRefund: approveRefundSpy,

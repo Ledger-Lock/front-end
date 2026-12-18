@@ -113,6 +113,7 @@ export interface PagedPaymentsResponse {
 export interface PaymentListQuery {
   status?: PaymentStatus | '';
   billerCode?: string;
+  query?: string;
   page?: number;
   size?: number;
 }

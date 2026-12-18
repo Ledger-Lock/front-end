@@ -27,6 +27,9 @@ export class PaymentApiService {
     if (query.billerCode?.trim()) {
       params = params.set('billerCode', query.billerCode.trim());
     }
+    if (query.query?.trim()) {
+      params = params.set('query', query.query.trim());
+    }
     if (query.page !== undefined) {
       params = params.set('page', query.page);
     }

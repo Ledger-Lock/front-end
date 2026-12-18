@@ -112,9 +112,14 @@ export class WalletComponent implements OnInit {
   protected readonly ledgerError = signal<string | null>(null);
 
   protected readonly typeFilter = signal<LedgerEntryType | ''>('');
+  protected readonly searchQuery = signal('');
   protected readonly sortOrder = signal<'asc' | 'desc'>('desc');
   protected readonly currentPage = signal(0);
   protected readonly isTopUpModalOpen = signal(false);
+
+  protected readonly searchForm = this.fb.nonNullable.group({
+    query: [''],
+  });
 
   protected readonly topUpSubmitting = signal(false);
   protected readonly topUpError = signal<string | null>(null);
@@ -167,6 +172,7 @@ export class WalletComponent implements OnInit {
         page: this.currentPage(),
         size: PAGE_SIZE,
         type: this.typeFilter(),
+        ...(this.searchQuery() ? { query: this.searchQuery() } : {}),
         sort: this.sortOrder(),
       })
       .pipe(
@@ -183,6 +189,15 @@ export class WalletComponent implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { type: value || null, page: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  onSearchSubmit(): void {
+    const q = this.searchForm.controls.query.value.trim();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: q || null, page: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -290,15 +305,18 @@ export class WalletComponent implements OnInit {
     const nextType = LEDGER_ENTRY_TYPES.includes(rawType as LedgerEntryType)
       ? (rawType as LedgerEntryType)
       : '';
+    const nextQuery = (params.get('q') ?? '').trim();
     const nextSort: 'asc' | 'desc' = params.get('sort') === 'asc' ? 'asc' : 'desc';
     const parsedPage = Number.parseInt(params.get('page') ?? '0', 10);
     const nextPage = Number.isNaN(parsedPage) || parsedPage < 0 ? 0 : parsedPage;
 
     this.typeFilter.set(nextType);
+    this.searchQuery.set(nextQuery);
+    this.searchForm.controls.query.setValue(nextQuery, { emitEvent: false });
     this.sortOrder.set(nextSort);
     this.currentPage.set(nextPage);
 
-    const queryKey = `${nextType}|${nextSort}|${nextPage}`;
+    const queryKey = `${nextType}|${nextQuery}|${nextSort}|${nextPage}`;
     if (queryKey !== this.lastLedgerQueryKey) {
       this.lastLedgerQueryKey = queryKey;
       this.loadTransactions();

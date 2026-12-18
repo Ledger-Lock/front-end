@@ -294,8 +294,20 @@
     <form
       [formGroup]="queueFilterForm"
       (ngSubmit)="applyQueueFilters()"
-      class="mb-6 grid gap-3 sm:grid-cols-[240px_1fr_auto_auto] sm:items-end"
+      class="mb-6 grid gap-3 sm:grid-cols-[1fr_220px_180px_auto_auto] sm:items-end"
     >
+      <div>
+        <label for="queue-query" class="mb-1.5 block text-xs font-medium text-granite">
+          Reference or customer ID
+        </label>
+        <input
+          id="queue-query"
+          type="text"
+          formControlName="query"
+          placeholder="Search reference or meter/phone..."
+          class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+        />
+      </div>
       <div>
         <label for="queue-status" class="mb-1.5 block text-xs font-medium text-granite"
           >Status</label
@@ -315,7 +327,7 @@
           id="queue-biller"
           type="text"
           formControlName="billerCode"
-          placeholder="e.g. ELECTROCO, AQUACO..."
+          placeholder="ELECTROCO..."
           class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase text-ink-black focus:border-ink-black focus:outline-none"
         />
       </div>
