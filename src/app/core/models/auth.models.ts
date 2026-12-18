@@ -1,0 +1,49 @@
+export type AccountRole = 'CUSTOMER' | 'AGENT' | 'SUPPORT' | 'ADMIN';
+
+export type VerificationLevel = 'BASIC' | 'VERIFIED';
+
+export interface RegisterCustomerRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+}
+
+export interface RegisterCustomerResponse {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  role: AccountRole;
+  verificationLevel: VerificationLevel;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+}
+
+export interface AccountProfile {
+  id: string;
+  role: AccountRole;
+  verificationLevel: VerificationLevel;
+  active: boolean;
+  manuallyBlocked: boolean;
+  velocityBlockedUntil: string | null;
+}
+
+export interface AccountDetails extends AccountProfile {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+}
+
+export interface ReasonRequest {
+  reason: string;
+}
