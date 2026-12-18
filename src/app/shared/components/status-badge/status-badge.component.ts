@@ -48,14 +48,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 @Component({
   selector: 'll-status-badge',
   standalone: true,
-  template: `
-    <span
-      class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-wide uppercase"
-      [class]="badgeClasses()"
-    >
-      {{ formattedLabel() }}
-    </span>
-  `,
+  templateUrl: './status-badge.component.html',
 })
 export class StatusBadgeComponent {
   readonly status = input.required<string>();

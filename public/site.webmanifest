@@ -1,7 +1,7 @@
 {
   "name": "Ledger Lock",
   "short_name": "Ledger Lock",
-  "description": "Digital wallet and utility bill-payment platform.",
+  "description": "Utility bill-payment and settlement platform.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F3F0EE",

@@ -9,20 +9,7 @@ import { PageHeaderComponent } from '../page-header/page-header.component';
   selector: 'll-section-placeholder',
   standalone: true,
   imports: [RouterLink, PageHeaderComponent, EmptyStateComponent],
-  template: `
-    <ll-page-header
-      [eyebrow]="meta().eyebrow"
-      [title]="meta().title"
-      [subtitle]="meta().subtitle"
-    />
-    <ll-empty-state
-      icon="clock"
-      [title]="meta().title + ' is scheduled next'"
-      description="This feature module will be added in the next Phase 4 PR."
-    >
-      <a routerLink="/dashboard" class="btn-ink-pill min-h-11">Back to Dashboard</a>
-    </ll-empty-state>
-  `,
+  templateUrl: './section-placeholder.component.html',
 })
 export class SectionPlaceholderComponent {
   private readonly route = inject(ActivatedRoute);

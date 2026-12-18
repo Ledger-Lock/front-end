@@ -1,0 +1,349 @@
+<ll-page-header
+  eyebrow="Administration"
+  title="Biller Catalog"
+  subtitle="Manage biller integrations, protocols, active statuses, and service definitions."
+>
+  <button type="button" (click)="openCreateBillerModal()" class="btn-ink-pill min-h-11">
+    <ll-icon name="plus" [size]="16" />
+    <span>New Biller</span>
+  </button>
+</ll-page-header>
+
+@if (error(); as errMsg) {
+  <div
+    role="alert"
+    class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+  >
+    <div>
+      <h2 class="font-semibold">Unable to load biller catalog</h2>
+      <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
+    </div>
+    <button type="button" (click)="loadBillers()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+      <ll-icon name="refresh" [size]="15" />
+      <span>Retry</span>
+    </button>
+  </div>
+} @else if (loading()) {
+  <div class="grid gap-6 md:grid-cols-2">
+    @for (item of [1, 2]; track item) {
+      <div class="surface-stadium h-56 animate-pulse bg-lifted-cream p-7 card-halo"></div>
+    }
+  </div>
+} @else if (billers().length === 0) {
+  <ll-empty-state
+    icon="building"
+    title="No billers configured"
+    description="Create your first utility biller to start accepting inquiries and bill payments."
+  >
+    <button type="button" (click)="openCreateBillerModal()" class="btn-ink-pill min-h-11">
+      New Biller
+    </button>
+  </ll-empty-state>
+} @else {
+  <div class="grid gap-6 md:grid-cols-2">
+    @for (biller of billers(); track biller.code) {
+      <article class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-semibold text-granite">{{ biller.code }}</span>
+              <ll-status-badge [status]="biller.active ? 'ACTIVE' : 'INACTIVE'" />
+            </div>
+            <h2 class="mt-1.5 text-xl font-medium tracking-[-0.01em] text-ink-black">
+              {{ biller.name }}
+            </h2>
+            <p class="mt-0.5 font-mono text-xs text-granite">Protocol: {{ biller.protocol }}</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              (click)="openEditBillerModal(biller)"
+              class="btn-outlined-pill min-h-9 px-3.5 text-xs"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              (click)="toggleBiller(biller)"
+              [disabled]="togglingCode() === biller.code"
+              class="btn-outlined-pill min-h-9 px-3.5 text-xs disabled:opacity-50"
+            >
+              {{ biller.active ? 'Disable' : 'Enable' }}
+            </button>
+            <button
+              type="button"
+              (click)="openAddServiceModal(biller.code)"
+              class="btn-ink-pill min-h-9 px-3.5 text-xs"
+            >
+              Add Service
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-5 border-t border-dust-taupe/60 pt-4">
+          <div class="text-xs font-semibold uppercase text-granite">
+            Services ({{ biller.services.length }})
+          </div>
+          @if (biller.services.length === 0) {
+            <p class="mt-2 text-xs text-granite">No services registered yet.</p>
+          } @else {
+            <div class="mt-3 space-y-2">
+              @for (svc of biller.services; track svc.code) {
+                <div
+                  class="flex items-center justify-between gap-2 rounded-[14px] bg-canvas-cream/70 px-4 py-2.5 text-xs"
+                >
+                  <div>
+                    <span class="font-medium text-ink-black">{{ svc.name }}</span>
+                    <span class="ml-2 font-mono text-granite">{{ svc.code }}</span>
+                  </div>
+                  <span class="tabular-nums text-granite">
+                    EGP {{ svc.minAmount }} – {{ svc.maxAmount }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </div>
+}
+
+<!-- Create / Edit Biller Modal (?modal=create-biller | edit-biller) -->
+@if (modalMode() === 'create-biller' || modalMode() === 'edit-biller') {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      aria-label="Close biller dialog"
+      (click)="closeModal()"
+      [disabled]="submitting()"
+      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
+    ></button>
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="biller-modal-title"
+      class="surface-stadium relative z-10 m-0 w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="eyebrow-label">Catalog</span>
+          <h2
+            id="biller-modal-title"
+            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
+          >
+            {{ modalMode() === 'edit-biller' ? 'Edit biller' : 'Create biller' }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeModal()"
+          [disabled]="submitting()"
+          aria-label="Close dialog"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream"
+        >
+          <ll-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <form [formGroup]="billerForm" (ngSubmit)="submitBiller()" class="mt-6 space-y-4">
+        <div>
+          <label for="biller-code" class="block text-sm font-medium text-ink-black">
+            Biller code
+          </label>
+          <input
+            id="biller-code"
+            type="text"
+            formControlName="code"
+            placeholder="e.g. NETCO"
+            class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none disabled:bg-canvas-cream disabled:text-granite"
+          />
+        </div>
+
+        <div>
+          <label for="biller-name" class="block text-sm font-medium text-ink-black">
+            Display name
+          </label>
+          <input
+            id="biller-name"
+            type="text"
+            formControlName="name"
+            placeholder="e.g. NetCo Fiber"
+            class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <span class="block text-sm font-medium text-ink-black">Protocol</span>
+          <div class="mt-1.5">
+            <ll-select-field
+              ariaLabel="Select protocol"
+              formControlName="protocol"
+              [options]="protocolOptions"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closeModal()"
+            [disabled]="submitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="billerForm.invalid || submitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:opacity-50"
+          >
+            @if (submitting()) {
+              <span>Saving...</span>
+            } @else {
+              <span>{{ modalMode() === 'edit-biller' ? 'Save Changes' : 'Create Biller' }}</span>
+            }
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+}
+
+<!-- Add Service Modal (?modal=add-service&biller=CODE) -->
+@if (modalMode() === 'add-service') {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      aria-label="Close add service dialog"
+      (click)="closeModal()"
+      [disabled]="submitting()"
+      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
+    ></button>
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="add-service-title"
+      class="surface-stadium relative z-10 m-0 w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="eyebrow-label">{{ targetBillerCode() }}</span>
+          <h2
+            id="add-service-title"
+            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
+          >
+            Add service
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeModal()"
+          [disabled]="submitting()"
+          aria-label="Close dialog"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream"
+        >
+          <ll-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <form [formGroup]="serviceForm" (ngSubmit)="submitAddService()" class="mt-6 space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="svc-code" class="block text-sm font-medium text-ink-black">
+              Service code
+            </label>
+            <input
+              id="svc-code"
+              type="text"
+              formControlName="code"
+              placeholder="e.g. HOME_FIBER"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="svc-name" class="block text-sm font-medium text-ink-black">
+              Service name
+            </label>
+            <input
+              id="svc-name"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Home Fiber"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="svc-min" class="block text-sm font-medium text-ink-black">
+              Min amount (EGP)
+            </label>
+            <input
+              id="svc-min"
+              type="number"
+              formControlName="minAmount"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black tabular-nums focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="svc-max" class="block text-sm font-medium text-ink-black">
+              Max amount (EGP)
+            </label>
+            <input
+              id="svc-max"
+              type="number"
+              formControlName="maxAmount"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black tabular-nums focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="svc-field-name" class="block text-sm font-medium text-ink-black">
+              Primary field key
+            </label>
+            <input
+              id="svc-field-name"
+              type="text"
+              formControlName="fieldName"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="svc-field-label" class="block text-sm font-medium text-ink-black">
+              Primary field label
+            </label>
+            <input
+              id="svc-field-label"
+              type="text"
+              formControlName="fieldLabel"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closeModal()"
+            [disabled]="submitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="serviceForm.invalid || submitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:opacity-50"
+          >
+            {{ submitting() ? 'Adding...' : 'Add Service' }}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+}

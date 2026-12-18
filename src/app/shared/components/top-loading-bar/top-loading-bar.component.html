@@ -1,0 +1,13 @@
+@if (isLoading()) {
+  <output
+    aria-live="polite"
+    aria-label="Page and network activity"
+    aria-busy="true"
+    data-testid="top-loading-bar"
+    class="pointer-events-none fixed inset-x-0 top-0 z-50 block h-[3px] overflow-hidden bg-black/5"
+  >
+    <div
+      class="loading-bar-indeterminate h-full w-2/5 rounded-full bg-linear-to-r from-[var(--color-ledger-emerald-dark)] via-[var(--color-ledger-emerald)] to-[var(--color-ledger-pine)]"
+    ></div>
+  </output>
+}

@@ -1,0 +1,254 @@
+<ll-page-header
+  [eyebrow]="isOpsRole() ? 'Operations Hub' : 'Account Overview'"
+  [title]="'Welcome, ' + (user()?.fullName ?? 'User')"
+  [subtitle]="
+    isOpsRole()
+      ? 'Inspect payments, manage customer account lifecycles, and reconcile biller settlements.'
+      : 'Track your available balance, daily payment limits, and recent account activity.'
+  "
+>
+  @if (user(); as current) {
+    <button
+      type="button"
+      (click)="copyUserId(current.id)"
+      class="btn-outlined-pill min-h-11 px-4 text-xs font-mono"
+      aria-label="Copy account UUID"
+    >
+      <ll-icon name="copy" [size]="14" />
+      <span>Copy ID</span>
+    </button>
+  }
+  @if (!isOpsRole()) {
+    <a routerLink="/wallet" [queryParams]="{ modal: 'top-up' }" class="btn-ink-pill min-h-11">
+      <ll-icon name="plus" [size]="16" />
+      <span>Top Up</span>
+    </a>
+  }
+</ll-page-header>
+
+@if (isOpsRole()) {
+  <section class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <a
+      routerLink="/payments/lookup"
+      class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+    >
+      <span class="eyebrow-label">Payments</span>
+      <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">
+        Payment Lookup &amp; Refunds
+      </h2>
+      <p class="mt-2 text-sm text-granite">
+        Inspect payment references, state-machine history, ledger postings, and refund requests.
+      </p>
+      <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+        <span>Open Lookup</span>
+        <ll-icon name="arrow-right" [size]="15" />
+      </span>
+    </a>
+
+    <a
+      routerLink="/support/accounts"
+      class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+    >
+      <span class="eyebrow-label">Lifecycle</span>
+      <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">Account Management</h2>
+      <p class="mt-2 text-sm text-granite">
+        Upgrade verification tiers, activate or deactivate accounts, and review wallet ledgers.
+      </p>
+      <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+        <span>Manage Accounts</span>
+        <ll-icon name="arrow-right" [size]="15" />
+      </span>
+    </a>
+
+    <a
+      routerLink="/reconciliation"
+      class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+    >
+      <span class="eyebrow-label">Settlement</span>
+      <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">
+        Biller Reconciliation
+      </h2>
+      <p class="mt-2 text-sm text-granite">
+        Upload nightly biller settlement CSVs and inspect flagged amount or status mismatches.
+      </p>
+      <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+        <span>Open Reconciliation</span>
+        <ll-icon name="arrow-right" [size]="15" />
+      </span>
+    </a>
+
+    @if (user()?.role === 'ADMIN') {
+      <a
+        routerLink="/admin/billers"
+        class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+      >
+        <span class="eyebrow-label">Administration</span>
+        <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">
+          Biller Catalog &amp; Services
+        </h2>
+        <p class="mt-2 text-sm text-granite">
+          Configure active billers, communication protocols, amount bounds, and dynamic fields.
+        </p>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+          <span>Configure Catalog</span>
+          <ll-icon name="arrow-right" [size]="15" />
+        </span>
+      </a>
+    }
+  </section>
+} @else {
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-rose-300 bg-rose-50 px-5 py-4 text-sm text-rose-900"
+    >
+      <div class="flex items-center gap-2.5">
+        <ll-icon name="alert" [size]="18" class="text-rose-700" />
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="loadCustomerSummary()"
+        [disabled]="loading()"
+        class="btn-outlined-pill min-h-11 px-4 text-xs disabled:opacity-50"
+      >
+        <ll-icon name="refresh" [size]="14" />
+        <span>Retry</span>
+      </button>
+    </div>
+  }
+
+  <section class="grid gap-5 md:grid-cols-3">
+    <div class="surface-stadium bg-lifted-cream p-7 card-halo">
+      <span class="eyebrow-label">Available Balance</span>
+      @if (loading()) {
+        <div class="mt-4 h-9 w-40 animate-pulse rounded-full bg-dust-taupe/50"></div>
+      } @else {
+        <div class="tabular-nums mt-3 font-mono text-3xl font-medium text-ink-black">
+          {{ wallet()?.availableBalance | egpCurrency }}
+        </div>
+      }
+      <p class="mt-2 text-xs text-granite">Ready for instant bill payments</p>
+    </div>
+
+    <div class="surface-stadium bg-lifted-cream p-7 card-halo">
+      <span class="eyebrow-label">Held Funds</span>
+      @if (loading()) {
+        <div class="mt-4 h-9 w-36 animate-pulse rounded-full bg-dust-taupe/50"></div>
+      } @else {
+        <div class="tabular-nums mt-3 font-mono text-3xl font-medium text-charcoal">
+          {{ wallet()?.heldBalance | egpCurrency }}
+        </div>
+      }
+      <p class="mt-2 text-xs text-granite">Reserved for in-flight biller settlements</p>
+    </div>
+
+    <div class="surface-stadium bg-lifted-cream p-7 card-halo">
+      <span class="eyebrow-label">Daily Payment Limit</span>
+      <div class="tabular-nums mt-3 font-mono text-3xl font-medium text-ink-black">
+        {{ dailyLimit() | egpCurrency }}
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-xs text-granite">
+        <span>Tier:</span>
+        <ll-status-badge [status]="user()?.verificationLevel ?? 'BASIC'" />
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-8 grid gap-4 sm:grid-cols-3">
+    <a
+      routerLink="/wallet"
+      [queryParams]="{ modal: 'top-up' }"
+      class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
+    >
+      <span>{{ user()?.role === 'AGENT' ? 'Agent Cash Top-Up' : 'Top Up Wallet' }}</span>
+      <ll-icon name="arrow-right" [size]="16" />
+    </a>
+    <a
+      routerLink="/payments/pay"
+      class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
+    >
+      <span>Pay a Utility Bill</span>
+      <ll-icon name="arrow-right" [size]="16" />
+    </a>
+    <a
+      routerLink="/payments/lookup"
+      class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
+    >
+      <span>Lookup Payment Reference</span>
+      <ll-icon name="arrow-right" [size]="16" />
+    </a>
+  </section>
+
+  <section class="mt-10">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-xl font-medium tracking-[-0.01em] text-ink-black">Recent Ledger Movements</h2>
+      <a routerLink="/wallet" class="text-sm font-medium text-link-blue hover:underline">
+        View full ledger
+      </a>
+    </div>
+
+    @if (loading()) {
+      <div class="surface-stadium bg-lifted-cream p-6">
+        <div class="space-y-3">
+          <div class="h-10 animate-pulse rounded-[20px] bg-dust-taupe/40"></div>
+          <div class="h-10 animate-pulse rounded-[20px] bg-dust-taupe/40"></div>
+          <div class="h-10 animate-pulse rounded-[20px] bg-dust-taupe/40"></div>
+        </div>
+      </div>
+    } @else if (recentEntries().length === 0) {
+      <ll-empty-state
+        icon="receipt"
+        title="No ledger movements yet"
+        description="Add funds or pay a bill to see your transaction history here."
+      >
+        <a routerLink="/wallet" [queryParams]="{ modal: 'top-up' }" class="btn-ink-pill">
+          Top Up Wallet
+        </a>
+      </ll-empty-state>
+    } @else {
+      <div class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/60 bg-canvas-cream/70 text-xs uppercase text-slate-gray"
+            >
+              <tr>
+                <th class="px-5 py-3.5 font-semibold">Type</th>
+                <th class="px-5 py-3.5 font-semibold">Reference</th>
+                <th class="px-5 py-3.5 font-semibold">Reason</th>
+                <th class="px-5 py-3.5 text-right font-semibold">Amount</th>
+                <th class="px-5 py-3.5 text-right font-semibold">Available After</th>
+                <th class="px-5 py-3.5 text-right font-semibold">Date</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/50">
+              @for (entry of recentEntries(); track entry.id) {
+                <tr class="transition-colors hover:bg-white/70">
+                  <td class="px-5 py-3.5">
+                    <ll-status-badge [status]="entry.type" />
+                  </td>
+                  <td class="px-5 py-3.5 font-mono text-xs text-ink-black">
+                    {{ entry.paymentReference }}
+                  </td>
+                  <td class="px-5 py-3.5 text-granite">{{ entry.reason }}</td>
+                  <td
+                    class="tabular-nums px-5 py-3.5 text-right font-mono font-medium text-ink-black"
+                  >
+                    {{ entry.amount | egpCurrency }}
+                  </td>
+                  <td class="tabular-nums px-5 py-3.5 text-right font-mono text-charcoal">
+                    {{ entry.availableAfter | egpCurrency }}
+                  </td>
+                  <td class="px-5 py-3.5 text-right text-xs text-slate-gray">
+                    {{ entry.createdAt | date: 'short' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </section>
+}

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ToastService, ToastTone } from '../../../core/services/toast.service';
 import { IconComponent, IconName } from '../icon/icon.component';
 
@@ -16,42 +16,20 @@ const TONE_ICON: Record<ToastTone, IconName> = {
   info: 'clock',
 };
 
+const SWIPE_DISMISS_THRESHOLD_PX = 72;
+
 @Component({
   selector: 'll-toast-container',
   standalone: true,
   imports: [IconComponent],
-  template: `
-    <div
-      aria-live="polite"
-      class="pointer-events-none fixed top-5 right-5 z-50 flex w-full max-w-sm flex-col gap-3"
-    >
-      @for (toast of toastService.toasts(); track toast.id) {
-        <div
-          class="pointer-events-auto flex items-start gap-3 rounded-[20px] border bg-lifted-cream p-4 text-ink-black card-halo"
-          [class]="toneBorder(toast.tone)"
-        >
-          <ll-icon [name]="toneIcon(toast.tone)" [size]="18" class="mt-0.5 text-ink-black" />
-          <div class="min-w-0 flex-1">
-            <div class="text-sm font-medium text-ink-black">{{ toast.title }}</div>
-            @if (toast.message) {
-              <p class="mt-0.5 text-xs text-granite">{{ toast.message }}</p>
-            }
-          </div>
-          <button
-            type="button"
-            (click)="toastService.dismiss(toast.id)"
-            aria-label="Dismiss notification"
-            class="rounded-full p-1 text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
-          >
-            <ll-icon name="x" [size]="14" />
-          </button>
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './toast-container.component.html',
 })
 export class ToastContainerComponent {
   protected readonly toastService = inject(ToastService);
+
+  private readonly draggingId = signal<number | null>(null);
+  private readonly dragOffsetX = signal(0);
+  private dragStartX = 0;
 
   protected toneBorder(tone: ToastTone): string {
     return TONE_BORDER[tone];
@@ -59,5 +37,49 @@ export class ToastContainerComponent {
 
   protected toneIcon(tone: ToastTone): IconName {
     return TONE_ICON[tone];
+  }
+
+  protected toastTransform(id: number): string {
+    return this.draggingId() === id ? `translateX(${this.dragOffsetX()}px)` : 'translateX(0px)';
+  }
+
+  protected toastOpacity(id: number): number {
+    if (this.draggingId() !== id) {
+      return 1;
+    }
+    return Math.max(0.25, 1 - Math.abs(this.dragOffsetX()) / 180);
+  }
+
+  protected onPointerDown(id: number, event: PointerEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button')) {
+      return;
+    }
+    this.draggingId.set(id);
+    this.dragStartX = event.clientX;
+    this.dragOffsetX.set(0);
+  }
+
+  protected onPointerMove(id: number, event: PointerEvent): void {
+    if (this.draggingId() !== id) {
+      return;
+    }
+    this.dragOffsetX.set(event.clientX - this.dragStartX);
+  }
+
+  protected onPointerUp(id: number): void {
+    if (this.draggingId() !== id) {
+      return;
+    }
+    const delta = this.dragOffsetX();
+    this.resetDrag();
+    if (Math.abs(delta) >= SWIPE_DISMISS_THRESHOLD_PX) {
+      this.toastService.dismiss(id);
+    }
+  }
+
+  protected resetDrag(): void {
+    this.draggingId.set(null);
+    this.dragOffsetX.set(0);
   }
 }

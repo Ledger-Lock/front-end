@@ -283,7 +283,7 @@ describe('PaymentLookupComponent', () => {
     fixture.detectChanges();
 
     const confirmBtn = fixture.nativeElement.querySelector(
-      '[role="dialog"] button[type="submit"]',
+      'dialog button[type="submit"]',
     ) as HTMLButtonElement;
     confirmBtn.click();
     fixture.detectChanges();
@@ -315,7 +315,7 @@ describe('PaymentLookupComponent', () => {
     fixture.detectChanges();
 
     const confirmBtn = fixture.nativeElement.querySelector(
-      '[role="dialog"] button[type="submit"]',
+      'dialog button[type="submit"]',
     ) as HTMLButtonElement;
     confirmBtn.click();
     fixture.detectChanges();
