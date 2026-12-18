@@ -172,7 +172,7 @@ export class LoginComponent {
         next: (user) => {
           this.toastService.success('Welcome back', `Signed in as ${user.fullName}`);
           const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-          const safeTarget = returnUrl && returnUrl.startsWith('/') ? returnUrl : '/dashboard';
+          const safeTarget = returnUrl?.startsWith('/') ? returnUrl : '/dashboard';
           void this.router.navigateByUrl(safeTarget);
         },
         error: (err: unknown) => {
