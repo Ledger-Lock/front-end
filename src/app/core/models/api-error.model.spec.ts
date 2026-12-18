@@ -36,12 +36,27 @@ describe('normalizeHttpError', () => {
     expect(normalized.errorCode).toBe('VALIDATION_ERROR');
   });
 
-  it('handles network errors with status 0', () => {
-    const response = new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' });
+  it('falls back to title when detail is missing and handles string bodies', () => {
+    const titleOnly = new HttpErrorResponse({
+      status: 422,
+      error: { title: 'Unprocessable Entity' },
+    });
+    expect(normalizeHttpError(titleOnly).message).toBe('Unprocessable Entity');
 
-    const normalized = normalizeHttpError(response);
+    const stringBody = new HttpErrorResponse({
+      status: 502,
+      error: 'Bad Gateway',
+    });
+    expect(normalizeHttpError(stringBody).message).toBe('Bad Gateway');
+  });
+
+  it('handles network errors, plain Error instances, and unknown values', () => {
+    const networkResponse = new HttpErrorResponse({ status: 0, statusText: 'Unknown Error' });
+    const normalized = normalizeHttpError(networkResponse);
     expect(normalized.status).toBe(0);
     expect(normalized.errorCode).toBe('NETWORK_ERROR');
-    expect(normalized.message).toContain('Unable to reach Ledger Lock servers');
+
+    expect(normalizeHttpError(new Error('Boom')).message).toBe('Boom');
+    expect(normalizeHttpError('raw-unknown').message).toBe('An unexpected error occurred.');
   });
 });

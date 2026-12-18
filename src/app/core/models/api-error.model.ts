@@ -35,61 +35,67 @@ export function isApiError(value: unknown): value is ApiError {
   return value instanceof ApiError;
 }
 
-export function normalizeHttpError(error: unknown): ApiError {
-  if (isApiError(error)) {
-    return error;
+function nonEmptyString(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseObjectBody(status: number, body: Record<string, unknown>): ApiError | null {
+  const simpleMessage = nonEmptyString((body as SimpleErrorPayload).error);
+  if (simpleMessage) {
+    return new ApiError(status, simpleMessage, { raw: body });
   }
 
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) {
-      return new ApiError(0, 'Unable to reach Ledger Lock servers. Check your connection.', {
-        errorCode: 'NETWORK_ERROR',
-        raw: error,
-      });
-    }
+  const problem = body as ProblemDetailPayload;
+  const detail = nonEmptyString(problem.detail);
+  const title = nonEmptyString(problem.title);
+  const errorCode = nonEmptyString(problem.errorCode);
+  const message = detail ?? title;
 
-    const body = error.error;
-    if (body && typeof body === 'object') {
-      const simple = body as SimpleErrorPayload;
-      if (typeof simple.error === 'string' && simple.error.trim().length > 0) {
-        return new ApiError(error.status, simple.error.trim(), { raw: body });
-      }
+  if (!message) {
+    return null;
+  }
+  return new ApiError(status, message, { errorCode, title, raw: body });
+}
 
-      const problem = body as ProblemDetailPayload;
-      const detail =
-        typeof problem.detail === 'string' && problem.detail.trim().length > 0
-          ? problem.detail.trim()
-          : undefined;
-      const title =
-        typeof problem.title === 'string' && problem.title.trim().length > 0
-          ? problem.title.trim()
-          : undefined;
-      const errorCode =
-        typeof problem.errorCode === 'string' && problem.errorCode.trim().length > 0
-          ? problem.errorCode.trim()
-          : undefined;
-
-      if (detail || title) {
-        return new ApiError(error.status, detail ?? title ?? 'Request failed', {
-          errorCode,
-          title,
-          raw: body,
-        });
-      }
-    }
-
-    if (typeof body === 'string' && body.trim().length > 0) {
-      return new ApiError(error.status, body.trim(), { raw: body });
-    }
-
-    return new ApiError(error.status, error.message || `Request failed (${error.status})`, {
+function fromHttpErrorResponse(error: HttpErrorResponse): ApiError {
+  if (error.status === 0) {
+    return new ApiError(0, 'Unable to reach Ledger Lock servers. Check your connection.', {
+      errorCode: 'NETWORK_ERROR',
       raw: error,
     });
   }
 
+  const body: unknown = error.error;
+  if (body && typeof body === 'object') {
+    const parsed = parseObjectBody(error.status, body as Record<string, unknown>);
+    if (parsed) {
+      return parsed;
+    }
+  }
+
+  const textBody = nonEmptyString(body);
+  if (textBody) {
+    return new ApiError(error.status, textBody, { raw: body });
+  }
+
+  return new ApiError(error.status, error.message || `Request failed (${error.status})`, {
+    raw: error,
+  });
+}
+
+export function normalizeHttpError(error: unknown): ApiError {
+  if (isApiError(error)) {
+    return error;
+  }
+  if (error instanceof HttpErrorResponse) {
+    return fromHttpErrorResponse(error);
+  }
   if (error instanceof Error) {
     return new ApiError(0, error.message, { raw: error });
   }
-
   return new ApiError(0, 'An unexpected error occurred.', { raw: error });
 }
