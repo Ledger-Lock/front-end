@@ -427,7 +427,7 @@ export class PayBillComponent implements OnInit {
 
   isFieldInvalid(name: string): boolean {
     const ctrl = this.dynamicForm().get(name);
-    return Boolean(ctrl && ctrl.touched && ctrl.invalid);
+    return Boolean(ctrl?.touched && ctrl.invalid);
   }
 
   inquire(): void {
