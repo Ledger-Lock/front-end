@@ -3,6 +3,11 @@
   "framework": "angular",
   "buildCommand": "npm run build",
   "outputDirectory": "dist/front-end/browser",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
