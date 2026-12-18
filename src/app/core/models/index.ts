@@ -1,3 +1,4 @@
+export * from './admin.models';
 export * from './api-error.model';
 export * from './auth.models';
 export * from './catalog.models';

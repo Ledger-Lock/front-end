@@ -277,11 +277,182 @@
     </div>
   }
 } @else {
-  <ll-empty-state
-    icon="search"
-    title="Look up a payment"
-    description="Enter a payment reference above to inspect its full state-machine timeline, ledger entries, and refund status."
-  />
+  <!-- Filterable Payment Queue / History -->
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <span class="eyebrow-label">Queue & History</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">Recent Payments</h2>
+      </div>
+      @if (queue(); as q) {
+        <span class="font-mono text-xs text-granite tabular-nums">
+          {{ q.totalElements }} total payments
+        </span>
+      }
+    </div>
+
+    <form
+      [formGroup]="queueFilterForm"
+      (ngSubmit)="applyQueueFilters()"
+      class="mb-6 grid gap-3 sm:grid-cols-[240px_1fr_auto_auto] sm:items-end"
+    >
+      <div>
+        <label for="queue-status" class="mb-1.5 block text-xs font-medium text-granite"
+          >Status</label
+        >
+        <ll-select-field
+          inputId="queue-status"
+          formControlName="status"
+          [options]="statusOptions"
+          placeholder="All statuses"
+        />
+      </div>
+      <div>
+        <label for="queue-biller" class="mb-1.5 block text-xs font-medium text-granite">
+          Biller code
+        </label>
+        <input
+          id="queue-biller"
+          type="text"
+          formControlName="billerCode"
+          placeholder="e.g. ELECTROCO, AQUACO..."
+          class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase text-ink-black focus:border-ink-black focus:outline-none"
+        />
+      </div>
+      <button
+        type="submit"
+        [disabled]="queueLoading()"
+        class="btn-ink-pill min-h-11 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <ll-icon name="search" [size]="15" />
+        <span>Filter</span>
+      </button>
+      <button
+        type="button"
+        (click)="resetQueueFilters()"
+        [disabled]="queueLoading()"
+        class="btn-outlined-pill min-h-11 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Reset
+      </button>
+    </form>
+
+    @if (queueError(); as qErr) {
+      <div
+        role="alert"
+        class="flex flex-col items-start justify-between gap-3 rounded-[20px] border border-rose-300 bg-rose-50 p-4 text-rose-950 sm:flex-row sm:items-center"
+      >
+        <p class="text-sm">{{ qErr }}</p>
+        <button
+          type="button"
+          (click)="reloadQueue()"
+          class="btn-outlined-pill min-h-10 px-4 text-xs"
+        >
+          Retry
+        </button>
+      </div>
+    } @else if (queueLoading()) {
+      <div class="space-y-3">
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+      </div>
+    } @else if (queue(); as q) {
+      @if (q.items.length === 0) {
+        <ll-empty-state
+          icon="search"
+          title="No matching payments"
+          description="Try clearing the status or biller code filters, or enter a specific payment reference above."
+        />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[720px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/70 text-xs uppercase tracking-wider text-granite"
+            >
+              <tr>
+                <th class="pb-3 pr-4">Reference</th>
+                <th class="pb-3 pr-4">Biller</th>
+                <th class="pb-3 pr-4">Total</th>
+                <th class="pb-3 pr-4">Status</th>
+                <th class="pb-3 pr-4">Created</th>
+                <th class="pb-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/40">
+              @for (item of q.items; track item.id) {
+                <tr class="hover:bg-white/60">
+                  <td class="py-3.5 pr-4">
+                    <div
+                      class="flex items-center gap-1.5 font-mono text-xs font-medium text-ink-black"
+                    >
+                      <span>{{ item.paymentReference }}</span>
+                      <button
+                        type="button"
+                        (click)="copyText(item.paymentReference, 'Payment reference')"
+                        aria-label="Copy payment reference"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite hover:bg-canvas-cream hover:text-ink-black"
+                      >
+                        <ll-icon name="copy" [size]="12" />
+                      </button>
+                    </div>
+                  </td>
+                  <td class="py-3.5 pr-4">
+                    <div class="font-medium text-ink-black">{{ item.billerCode }}</div>
+                    <div class="text-xs text-granite">{{ item.serviceCategory }}</div>
+                  </td>
+                  <td class="py-3.5 pr-4 font-mono text-sm font-medium text-ink-black tabular-nums">
+                    {{ item.totalAmount | egpCurrency }}
+                  </td>
+                  <td class="py-3.5 pr-4">
+                    <ll-status-badge [status]="item.status" />
+                  </td>
+                  <td class="py-3.5 pr-4 text-xs text-granite">
+                    {{ item.createdAt | date: 'short' }}
+                  </td>
+                  <td class="py-3.5 text-right">
+                    <button
+                      type="button"
+                      (click)="selectQueuePayment(item)"
+                      class="btn-outlined-pill min-h-10 px-4 text-xs"
+                    >
+                      Inspect
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (q.totalPages > 1) {
+          <div
+            class="mt-5 flex items-center justify-between border-t border-dust-taupe/50 pt-4 text-xs text-granite"
+          >
+            <span class="tabular-nums">Page {{ q.page + 1 }} of {{ q.totalPages }}</span>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                (click)="goToQueuePage(q.page - 1)"
+                [disabled]="q.page === 0"
+                class="btn-outlined-pill min-h-10 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                (click)="goToQueuePage(q.page + 1)"
+                [disabled]="q.page + 1 >= q.totalPages"
+                class="btn-outlined-pill min-h-10 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
 }
 
 <ll-confirm-reason-dialog

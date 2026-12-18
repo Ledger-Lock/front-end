@@ -12,12 +12,23 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
-import { NotificationView, PaymentView, normalizeHttpError } from '../../../core/models';
+import {
+  NotificationView,
+  PagedPaymentsResponse,
+  PaymentStatus,
+  PaymentSummary,
+  PaymentView,
+  normalizeHttpError,
+} from '../../../core/models';
 import { AuthService, PaymentApiService, ToastService } from '../../../core/services';
 import { ConfirmReasonDialogComponent } from '../../../shared/components/confirm-reason-dialog/confirm-reason-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import {
+  SelectFieldComponent,
+  SelectOption,
+} from '../../../shared/components/select-field/select-field.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
 
@@ -30,6 +41,19 @@ interface DialogMeta {
   confirmLabel: string;
   destructive: boolean;
 }
+
+const PAYMENT_STATUS_OPTIONS: readonly SelectOption[] = [
+  { value: '', label: 'All statuses' },
+  { value: 'REFUND_REQUESTED', label: 'Refund Requested' },
+  { value: 'UNKNOWN', label: 'Unknown (Pending Re-query)' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'FAILED', label: 'Failed' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'REFUNDED', label: 'Refunded' },
+  { value: 'SENT_TO_BILLER', label: 'Sent to Biller' },
+  { value: 'FUNDS_HELD', label: 'Funds Held' },
+  { value: 'INITIATED', label: 'Initiated' },
+];
 
 const DIALOG_META: Record<RefundModalMode, DialogMeta> = {
   'refund-request': {
@@ -61,6 +85,7 @@ const DIALOG_META: Record<RefundModalMode, DialogMeta> = {
     DatePipe,
     ReactiveFormsModule,
     PageHeaderComponent,
+    SelectFieldComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
@@ -78,9 +103,21 @@ export class PaymentLookupComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
 
+  protected readonly statusOptions = PAYMENT_STATUS_OPTIONS;
+
   protected readonly searchForm = this.fb.nonNullable.group({
     reference: ['', [Validators.required]],
   });
+
+  protected readonly queueFilterForm = this.fb.nonNullable.group({
+    status: ['' as PaymentStatus | ''],
+    billerCode: [''],
+  });
+
+  protected readonly queue = signal<PagedPaymentsResponse | null>(null);
+  protected readonly queueLoading = signal(false);
+  protected readonly queueError = signal<string | null>(null);
+  protected readonly queuePage = signal(0);
 
   protected readonly payment = signal<PaymentView | null>(null);
   protected readonly notifications = signal<NotificationView[]>([]);
@@ -97,6 +134,7 @@ export class PaymentLookupComponent implements OnInit {
   });
 
   private lastLoadedRef = '';
+  private lastQueueKey = '';
 
   ngOnInit(): void {
     this.route.queryParamMap
@@ -115,6 +153,47 @@ export class PaymentLookupComponent implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { ref },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  applyQueueFilters(): void {
+    const raw = this.queueFilterForm.getRawValue();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        status: raw.status || null,
+        billerCode: raw.billerCode.trim().toUpperCase() || null,
+        qPage: null,
+      },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  resetQueueFilters(): void {
+    this.queueFilterForm.reset({ status: '', billerCode: '' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status: null, billerCode: null, qPage: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  selectQueuePayment(summary: PaymentSummary): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ref: summary.paymentReference },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  goToQueuePage(page: number): void {
+    if (page < 0) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { qPage: page === 0 ? null : page },
       queryParamsHandling: 'merge',
     });
   }
@@ -232,7 +311,45 @@ export class PaymentLookupComponent implements OnInit {
       this.lastLoadedRef = ref;
       this.searchForm.controls.reference.setValue(ref);
       this.loadPayment(ref);
+    } else if (!ref && this.lastLoadedRef) {
+      this.lastLoadedRef = '';
+      this.payment.set(null);
+      this.notifications.set([]);
+      this.error.set(null);
     }
+
+    const statusParam = (params.get('status') ?? '').trim() as PaymentStatus | '';
+    const billerCode = (params.get('billerCode') ?? '').trim().toUpperCase();
+    const rawQPage = Number(params.get('qPage') ?? '0');
+    const qPage = Number.isInteger(rawQPage) && rawQPage >= 0 ? rawQPage : 0;
+    this.queuePage.set(qPage);
+    this.queueFilterForm.patchValue({ status: statusParam, billerCode }, { emitEvent: false });
+
+    const qKey = `${statusParam}|${billerCode}|${qPage}`;
+    if (!ref && qKey !== this.lastQueueKey) {
+      this.lastQueueKey = qKey;
+      this.loadQueue(statusParam, billerCode, qPage);
+    }
+  }
+
+  protected reloadQueue(): void {
+    const raw = this.queueFilterForm.getRawValue();
+    this.loadQueue(raw.status, raw.billerCode.trim().toUpperCase(), this.queuePage());
+  }
+
+  private loadQueue(status: PaymentStatus | '', billerCode: string, page: number): void {
+    this.queueLoading.set(true);
+    this.queueError.set(null);
+    this.paymentApi
+      .listPayments({ status, billerCode, page, size: 10 })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.queueLoading.set(false)),
+      )
+      .subscribe({
+        next: (res) => this.queue.set(res),
+        error: (err: unknown) => this.queueError.set(normalizeHttpError(err).message),
+      });
   }
 
   private loadPayment(reference: string): void {

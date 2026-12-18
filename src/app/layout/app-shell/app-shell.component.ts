@@ -64,6 +64,18 @@ const ALL_NAV_ITEMS: NavItem[] = [
     icon: 'building',
     roles: ['ADMIN'],
   },
+  {
+    label: 'Daily Totals',
+    path: '/admin/daily-totals',
+    icon: 'file-spreadsheet',
+    roles: ['ADMIN'],
+  },
+  {
+    label: 'Runtime Config',
+    path: '/admin/config',
+    icon: 'shield',
+    roles: ['ADMIN'],
+  },
 ];
 
 @Component({

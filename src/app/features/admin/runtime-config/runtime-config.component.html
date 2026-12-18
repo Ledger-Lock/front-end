@@ -1,0 +1,514 @@
+<ll-page-header
+  eyebrow="Administration"
+  title="Runtime Configuration"
+  subtitle="Update fee rules, promotional fee-waiver windows, and fraud limits without restarting the platform."
+/>
+
+<!-- Tabs -->
+<div class="mb-6 flex flex-wrap gap-2">
+  <button
+    type="button"
+    (click)="selectTab('fees')"
+    [class]="
+      activeTab() === 'fees'
+        ? 'btn-ink-pill min-h-11 px-5 text-sm'
+        : 'btn-outlined-pill min-h-11 px-5 text-sm'
+    "
+  >
+    Fee Rules
+  </button>
+  <button
+    type="button"
+    (click)="selectTab('promotions')"
+    [class]="
+      activeTab() === 'promotions'
+        ? 'btn-ink-pill min-h-11 px-5 text-sm'
+        : 'btn-outlined-pill min-h-11 px-5 text-sm'
+    "
+  >
+    Promotions
+  </button>
+  <button
+    type="button"
+    (click)="selectTab('fraud-limits')"
+    [class]="
+      activeTab() === 'fraud-limits'
+        ? 'btn-ink-pill min-h-11 px-5 text-sm'
+        : 'btn-outlined-pill min-h-11 px-5 text-sm'
+    "
+  >
+    Fraud Limits
+  </button>
+</div>
+
+@if (error(); as errMsg) {
+  <div
+    role="alert"
+    class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+  >
+    <div>
+      <h2 class="font-semibold">Unable to load runtime configuration</h2>
+      <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
+    </div>
+    <button type="button" (click)="loadAll()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+      <ll-icon name="refresh" [size]="15" />
+      <span>Retry</span>
+    </button>
+  </div>
+} @else if (loading()) {
+  <div class="surface-stadium h-64 animate-pulse bg-lifted-cream p-8 card-halo"></div>
+} @else if (activeTab() === 'fees') {
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="eyebrow-label">Service Fees & Commission</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">
+          Active Fee Policy
+        </h2>
+      </div>
+      @if (feeConfig()?.updatedAt; as ts) {
+        <span class="text-xs text-granite">Last updated {{ ts | date: 'medium' }}</span>
+      }
+    </div>
+
+    <form [formGroup]="feeForm" (ngSubmit)="saveFeeConfig()" class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="fixedFee" class="mb-1.5 block text-xs font-medium text-granite">
+          Fixed Fee (EGP)
+        </label>
+        <input
+          id="fixedFee"
+          type="number"
+          step="0.01"
+          formControlName="fixedFee"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="agentCommissionRate" class="mb-1.5 block text-xs font-medium text-granite">
+          Agent Commission Rate (0..1)
+        </label>
+        <input
+          id="agentCommissionRate"
+          type="number"
+          step="0.01"
+          formControlName="agentCommissionRate"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="mobilePercentageRate" class="mb-1.5 block text-xs font-medium text-granite">
+          Mobile Percentage Rate (0..1)
+        </label>
+        <input
+          id="mobilePercentageRate"
+          type="number"
+          step="0.001"
+          formControlName="mobilePercentageRate"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="mobileMinimumFee" class="mb-1.5 block text-xs font-medium text-granite">
+          Mobile Minimum Fee (EGP)
+        </label>
+        <input
+          id="mobileMinimumFee"
+          type="number"
+          step="0.01"
+          formControlName="mobileMinimumFee"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="internetTierThreshold" class="mb-1.5 block text-xs font-medium text-granite">
+          Internet Tier Threshold (EGP)
+        </label>
+        <input
+          id="internetTierThreshold"
+          type="number"
+          step="0.01"
+          formControlName="internetTierThreshold"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="internetLowTierFee" class="mb-1.5 block text-xs font-medium text-granite">
+          Internet Low Tier Fee (EGP)
+        </label>
+        <input
+          id="internetLowTierFee"
+          type="number"
+          step="0.01"
+          formControlName="internetLowTierFee"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="internetHighTierFee" class="mb-1.5 block text-xs font-medium text-granite">
+          Internet High Tier Fee (EGP)
+        </label>
+        <input
+          id="internetHighTierFee"
+          type="number"
+          step="0.01"
+          formControlName="internetHighTierFee"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="feeReason" class="mb-1.5 block text-xs font-medium text-granite">
+          Audit Reason (required)
+        </label>
+        <input
+          id="feeReason"
+          type="text"
+          formControlName="reason"
+          placeholder="Explain why fee rules are being updated..."
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+        />
+      </div>
+
+      <div class="sm:col-span-2 flex justify-end">
+        <button
+          type="submit"
+          [disabled]="feeForm.invalid || feesSaving()"
+          class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ feesSaving() ? 'Saving...' : 'Save Fee Policy' }}
+        </button>
+      </div>
+    </form>
+  </section>
+} @else if (activeTab() === 'promotions') {
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="eyebrow-label">Fee Waivers</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">
+          Biller Promotions
+        </h2>
+      </div>
+      <button type="button" (click)="openCreatePromo()" class="btn-ink-pill min-h-11 px-5 text-sm">
+        <ll-icon name="plus" [size]="15" />
+        <span>New Promotion</span>
+      </button>
+    </div>
+
+    @if (promotions().length === 0) {
+      <ll-empty-state
+        icon="clock"
+        title="No promotions configured"
+        description="Create a promotion window to waive service fees for a specific biller."
+      />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead
+            class="border-b border-dust-taupe/70 text-xs uppercase tracking-wider text-granite"
+          >
+            <tr>
+              <th class="pb-3 pr-4">Biller</th>
+              <th class="pb-3 pr-4">Starts (UTC)</th>
+              <th class="pb-3 pr-4">Ends (UTC)</th>
+              <th class="pb-3 pr-4">Source</th>
+              <th class="pb-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-dust-taupe/40">
+            @for (promo of promotions(); track $index) {
+              <tr class="hover:bg-white/60">
+                <td class="py-3.5 pr-4 font-mono font-medium text-ink-black">
+                  {{ promo.billerCode }}
+                </td>
+                <td class="py-3.5 pr-4 font-mono text-xs text-granite">
+                  {{ promo.startsAt | date: 'medium' }}
+                </td>
+                <td class="py-3.5 pr-4 font-mono text-xs text-granite">
+                  {{ promo.endsAt | date: 'medium' }}
+                </td>
+                <td class="py-3.5 pr-4">
+                  <ll-status-badge [status]="promo.source" />
+                </td>
+                <td class="py-3.5 text-right">
+                  @if (promo.source === 'DATABASE' && promo.id) {
+                    <div class="inline-flex gap-2">
+                      <button
+                        type="button"
+                        (click)="openEditPromo(promo)"
+                        class="btn-outlined-pill min-h-9 px-3 text-xs"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        (click)="requestDeletePromo(promo)"
+                        class="btn-outlined-pill min-h-9 border-rose-300 px-3 text-xs text-rose-800 hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="text-xs text-granite">Static YAML</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else {
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="eyebrow-label">Risk & Velocity Policy</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">
+          Active Fraud Limits
+        </h2>
+      </div>
+      @if (fraudLimits()?.updatedAt; as ts) {
+        <span class="text-xs text-granite">Last updated {{ ts | date: 'medium' }}</span>
+      }
+    </div>
+
+    <form [formGroup]="fraudForm" (ngSubmit)="saveFraudLimits()" class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="singlePaymentMinimum" class="mb-1.5 block text-xs font-medium text-granite">
+          Single Payment Minimum (EGP)
+        </label>
+        <input
+          id="singlePaymentMinimum"
+          type="number"
+          step="0.01"
+          formControlName="singlePaymentMinimum"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="singlePaymentMaximum" class="mb-1.5 block text-xs font-medium text-granite">
+          Single Payment Maximum (EGP)
+        </label>
+        <input
+          id="singlePaymentMaximum"
+          type="number"
+          step="0.01"
+          formControlName="singlePaymentMaximum"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="basicDailyLimit" class="mb-1.5 block text-xs font-medium text-granite">
+          BASIC Daily Limit (EGP)
+        </label>
+        <input
+          id="basicDailyLimit"
+          type="number"
+          step="0.01"
+          formControlName="basicDailyLimit"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="verifiedDailyLimit" class="mb-1.5 block text-xs font-medium text-granite">
+          VERIFIED Daily Limit (EGP)
+        </label>
+        <input
+          id="verifiedDailyLimit"
+          type="number"
+          step="0.01"
+          formControlName="verifiedDailyLimit"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="maxAttempts" class="mb-1.5 block text-xs font-medium text-granite">
+          Max Velocity Attempts
+        </label>
+        <input
+          id="maxAttempts"
+          type="number"
+          formControlName="maxAttempts"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label for="velocityWindowSeconds" class="mb-1.5 block text-xs font-medium text-granite">
+          Velocity Window (seconds)
+        </label>
+        <input
+          id="velocityWindowSeconds"
+          type="number"
+          formControlName="velocityWindowSeconds"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div>
+        <label
+          for="velocityBlockDurationSeconds"
+          class="mb-1.5 block text-xs font-medium text-granite"
+        >
+          Velocity Block Duration (seconds)
+        </label>
+        <input
+          id="velocityBlockDurationSeconds"
+          type="number"
+          formControlName="velocityBlockDurationSeconds"
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+        />
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="fraudReason" class="mb-1.5 block text-xs font-medium text-granite">
+          Audit Reason (required)
+        </label>
+        <input
+          id="fraudReason"
+          type="text"
+          formControlName="reason"
+          placeholder="Explain why fraud limits are being updated..."
+          class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+        />
+      </div>
+
+      <div class="sm:col-span-2 flex justify-end">
+        <button
+          type="submit"
+          [disabled]="fraudForm.invalid || fraudSaving()"
+          class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ fraudSaving() ? 'Saving...' : 'Save Fraud Limits' }}
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (promoModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="promo-modal-title"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-ink-black/45 p-4 backdrop-blur-xs"
+  >
+    <div
+      class="surface-stadium w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 card-halo"
+    >
+      <div class="mb-5 flex items-center justify-between">
+        <h2 id="promo-modal-title" class="text-xl font-medium text-ink-black">
+          {{ editingPromoId() ? 'Edit Promotion' : 'Create Promotion' }}
+        </h2>
+        <button
+          type="button"
+          (click)="closePromoModal()"
+          aria-label="Close promotion modal"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream"
+        >
+          <ll-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      @if (promoError(); as pErr) {
+        <div
+          role="alert"
+          class="mb-4 rounded-[16px] border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
+        >
+          {{ pErr }}
+        </div>
+      }
+
+      <form [formGroup]="promoForm" (ngSubmit)="submitPromo()" class="space-y-4">
+        <div>
+          <label for="promoBiller" class="mb-1.5 block text-xs font-medium text-granite">
+            Biller Code
+          </label>
+          <input
+            id="promoBiller"
+            type="text"
+            formControlName="billerCode"
+            placeholder="ELECTROCO"
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase"
+          />
+        </div>
+        <div>
+          <label for="promoStartsAt" class="mb-1.5 block text-xs font-medium text-granite">
+            Starts At (ISO-8601 UTC)
+          </label>
+          <input
+            id="promoStartsAt"
+            type="text"
+            formControlName="startsAt"
+            placeholder="2026-12-18T00:00:00Z"
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label for="promoEndsAt" class="mb-1.5 block text-xs font-medium text-granite">
+            Ends At (ISO-8601 UTC)
+          </label>
+          <input
+            id="promoEndsAt"
+            type="text"
+            formControlName="endsAt"
+            placeholder="2026-12-25T23:59:59Z"
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label for="promoReason" class="mb-1.5 block text-xs font-medium text-granite">
+            Audit Reason (required)
+          </label>
+          <input
+            id="promoReason"
+            type="text"
+            formControlName="reason"
+            placeholder="Reason for promotion change..."
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+          />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closePromoModal()"
+            [disabled]="promoSubmitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="promoForm.invalid || promoSubmitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ promoSubmitting() ? 'Saving...' : 'Save Promotion' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<ll-confirm-reason-dialog
+  [open]="deletingPromo() !== null"
+  title="Delete promotion"
+  description="Deleting removes this promotional fee waiver immediately."
+  confirmLabel="Delete Promotion"
+  [destructive]="true"
+  [submitting]="deleteSubmitting()"
+  (confirmed)="confirmDeletePromo($event)"
+  (cancelled)="cancelDeletePromo()"
+/>
