@@ -41,26 +41,14 @@ export const routes: Routes = [
       {
         path: 'payments/pay',
         canActivate: [roleGuard('CUSTOMER', 'AGENT')],
-        data: {
-          eyebrow: 'Payments',
-          title: 'Pay a Bill',
-          subtitle: 'Inquire biller quotes and execute idempotent bill payments.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
-          ),
+          import('./features/payments/pay-bill/pay-bill.component').then((m) => m.PayBillComponent),
       },
       {
         path: 'payments/lookup',
-        data: {
-          eyebrow: 'Payments',
-          title: 'Payment Lookup',
-          subtitle: 'Search payment references, transition history, and refund workflows.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
+          import('./features/payments/payment-lookup/payment-lookup.component').then(
+            (m) => m.PaymentLookupComponent,
           ),
       },
       {

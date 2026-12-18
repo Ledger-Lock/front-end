@@ -23,24 +23,27 @@ describe('roleGuard', () => {
           useValue: {
             isAuthenticated: () => isAuthenticated,
             hasRole: (...roles: AccountRole[]) => role !== null && roles.includes(role),
+            ensureHydrated: () => Promise.resolve(),
           },
         },
       ],
     });
   }
 
-  it('allows navigation when user has an allowed role', () => {
+  it('allows navigation when user has an allowed role', async () => {
     configure(true, 'ADMIN');
-    const result = TestBed.runInInjectionContext(() => roleGuard('ADMIN')(dummyRoute, dummyState));
+    const result = await TestBed.runInInjectionContext(() =>
+      roleGuard('ADMIN')(dummyRoute, dummyState),
+    );
     expect(result).toBe(true);
   });
 
-  it('redirects to /dashboard with warning toast when role is disallowed', () => {
+  it('redirects to /dashboard with warning toast when role is disallowed', async () => {
     configure(true, 'CUSTOMER');
     const toastService = TestBed.inject(ToastService);
     toastService.clear();
 
-    const result = TestBed.runInInjectionContext(() =>
+    const result = await TestBed.runInInjectionContext(() =>
       roleGuard('SUPPORT', 'ADMIN')(dummyRoute, dummyState),
     );
     expect(result instanceof UrlTree).toBe(true);
@@ -49,9 +52,11 @@ describe('roleGuard', () => {
     toastService.clear();
   });
 
-  it('redirects to /login with returnUrl when unauthenticated', () => {
+  it('redirects to /login with returnUrl when unauthenticated', async () => {
     configure(false, null);
-    const result = TestBed.runInInjectionContext(() => roleGuard('ADMIN')(dummyRoute, dummyState));
+    const result = await TestBed.runInInjectionContext(() =>
+      roleGuard('ADMIN')(dummyRoute, dummyState),
+    );
     expect(result instanceof UrlTree).toBe(true);
     expect((result as UrlTree).toString()).toContain('/login');
   });
