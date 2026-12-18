@@ -5,9 +5,11 @@ Angular 22 + Tailwind CSS v4 Single Page Application for the LedgerLock digital 
 ## Tech Stack
 
 - Angular 22 (standalone components, signals, functional guards & interceptors)
-- Tailwind CSS v4 + SCSS
+- Tailwind CSS v4 + SCSS (`src/design-tokens.css` & `DESIGN.md`)
 - TypeScript (strict mode)
-- Vitest (unit tests)
+- Vitest + `@vitest/coverage-v8`
+- ESLint (`angular-eslint`) + Prettier
+- Vercel SPA deployment (`vercel.json`)
 
 ## Prerequisites
 
@@ -23,12 +25,21 @@ npm start
 
 The dev server starts on `http://localhost:4200` and proxies `/api` and `/mock` requests to `http://localhost:8080` via `proxy.conf.json`.
 
-## Build & Test
+## Quality, Coverage & Build
 
 ```bash
-# Production build
-npm run build
+# Format & lint
+npm run format
+npm run format:check
+npm run lint
 
-# Run unit tests once
-npm test -- --watch=false
+# Unit tests & lcov coverage
+npm run test:ci
+
+# Production build (outputs to dist/front-end/browser)
+npm run build
 ```
+
+## CI/CD & Vercel Deployment
+
+GitHub Actions workflows in `.github/workflows/` run formatting, ESLint, Vitest coverage, production build verification, SonarQube quality gate (`sonar-project.properties`), and production deployment to Vercel on `main` pushes.

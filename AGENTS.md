@@ -1,0 +1,32 @@
+# LedgerLock Front-End — AI Agents Workspace Rules
+
+## 1. Tech Stack & Conventions
+
+- **Language & Framework:** TypeScript (strict) + Angular 22 (standalone components, signals, functional route guards, functional HTTP interceptors).
+- **Styling & Design System:** Tailwind CSS v4 + SCSS. Follow `DESIGN.md` at the repository root for color, type, spacing, shapes, and components, using LedgerLock Emerald (`#14B87A`), Deep Emerald (`#0F9664`), and Ledger Pine (`#0E2A2B`) in place of the orange accents. Use tokens from `src/design-tokens.css` (Tailwind classes or CSS variables); never hard-code hex, px, or font values. `Sofia Sans` is the project substitute for `MarkForMC`, paired with `JetBrains Mono` for tabular financial numerals and references.
+- **Deployment & Hosting:** Vercel SPA (`vercel.json` with `dist/front-end/browser` output and SPA fallback rewrite). Do not introduce Dockerfiles or container infrastructure in `front-end`.
+- **API Connectivity:** Local development uses `proxy.conf.json` (`/api` and `/mock` -> `http://localhost:8080`). Production uses `src/environments/environment.prod.ts` (`https://ledger-lock-api.eyadsharkawy.tech`) with CORS configured on the backend.
+- **Architecture:** Organize code into `src/app/core/` (`models`, `services`, `interceptors`, `guards`), `src/app/shared/` (`components`, `pipes`), `src/app/layout/`, and lazy-loaded `src/app/features/` (`auth`, `dashboard`, `wallet`, `payments`, `support`, `reconciliation`, `admin`).
+- **Documentation:** Keep all Markdown files (`README.md`, `DESIGN.md`, `docs/prompt-log.md`) strictly emoji-free.
+
+## 2. Design System Guidance
+
+- If the project already has finished pages, read one before building another and reuse its logo, fonts, header, footer, buttons, drawings of the product, and facts exactly. Where a finished page and `DESIGN.md` differ, the finished page wins.
+- What a page shows, and in which order, comes from LedgerLock's product and the request: `DESIGN.md` was made from another company's site, so do not reuse its page story, pictures, or copy.
+- Before finishing UI work, check the result against `DESIGN.md`, the finished pages, and the request.
+
+## 3. Non-Negotiable Domain Rules
+
+- **Money Precision & Formatting:** NEVER perform floating-point arithmetic on monetary amounts in the UI; treat API monetary values carefully and display all EGP amounts with explicit 2-decimal precision (`EGP 1,250.00`) and `.tabular-nums` (`font-variant-numeric: tabular-nums`).
+- **Role-Aware RBAC:** Enforce role-based navigation and route guards matching the backend roles (`CUSTOMER`, `AGENT`, `SUPPORT`, `ADMIN`).
+- **Idempotency:** Generate and preserve client `Idempotency-Key` headers/fields on wallet top-up and bill payment execution flows so retries replay safely.
+- **Auditability:** Require non-blank audit reasons on refund requests, refund approvals/rejections, and support/admin account lifecycle mutations.
+- **Configuration over Hardcoding:** Keep environment-specific API URLs in `src/environments/` and proxy rules in `proxy.conf.json`, never hardcoded in services.
+
+## 4. TDD, Code Quality & Course Compliance
+
+- **GitHub Flow:** Never push directly to `main` once feature development starts. Create short-lived feature/docs branches (`feat/...`, `fix/...`, `docs/...`), open a Pull Request, and require green CI checks (`lint-and-format.yml`, `test.yml`, `build-verify.yml`, `sonar.yml`) before merging.
+- **TDD Workflow:** When asked to implement a new feature or service, write the failing Vitest unit test FIRST before writing production code.
+- **Formatting & Linting:** Code must pass `npm run format:check` (Prettier) and `npm run lint` (`angular-eslint`) in CI (`lint-and-format.yml`). Run `npm run format` after generating or editing files.
+- **Static Analysis & Coverage:** Run `npm run test:ci` (Vitest + v8 `lcov` coverage) and maintain `0` critical/blocker issues or new security hotspots in **SonarQube** (`sonar.yml`).
+- **Commit Attribution:** Whenever AI generates >50% of a change, include `[AI: Antigravity]` in the Git commit message and append an entry to `/docs/prompt-log.md`.

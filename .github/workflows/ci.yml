@@ -1,0 +1,43 @@
+name: LedgerLock Front-End CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-format:
+    name: Formatting & Linting
+    uses: ./.github/workflows/lint-and-format.yml
+
+  unit-tests:
+    name: Tests & Coverage
+    needs: lint-and-format
+    uses: ./.github/workflows/test.yml
+
+  build-verify:
+    name: Production Build Verification
+    needs: lint-and-format
+    uses: ./.github/workflows/build-verify.yml
+
+  sonarqube-analysis:
+    name: SonarQube Quality Gate
+    needs: unit-tests
+    uses: ./.github/workflows/sonar.yml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  deploy-vercel:
+    name: Deploy to Vercel
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ lint-and-format, unit-tests, build-verify, sonarqube-analysis ]
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
