@@ -409,4 +409,4 @@ When refining existing screens generated with this design system:
 
 > **Project Font Selection:** `Sofia Sans` (Google Fonts variable font, weights 300-800 including 450) is used as the primary UI typeface substitute for `MarkForMC`, paired with `JetBrains Mono` for tabular EGP amounts, payment references, and UUIDs.
 
-> **Project Color Override:** LedgerLock Emerald (`#14B87A`), Deep Emerald (`#0F9664`), and Ledger Pine (`#0E2A2B`) replace the orange accent tokens (`#F37338`, `#CF4500`, `#9A3A0A`) throughout the UI, while preserving the warm Canvas Cream (`#F3F0EE`), Lifted Cream (`#FCFBFA`), Ink Black (`#141413`) CTAs/footer, `Sofia Sans` typography, and stadium/pill geometry.
+> **Project Color Override:** Ledger Lock Emerald (`#14B87A`), Deep Emerald (`#0F9664`), and Ledger Pine (`#0E2A2B`) replace the orange accent tokens (`#F37338`, `#CF4500`, `#9A3A0A`) throughout the UI, while preserving the warm Canvas Cream (`#F3F0EE`), Lifted Cream (`#FCFBFA`), Ink Black (`#141413`) CTAs/footer, `Sofia Sans` typography, and stadium/pill geometry.

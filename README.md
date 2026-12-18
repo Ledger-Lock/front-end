@@ -1,6 +1,6 @@
-# LedgerLock Front-End
+# Ledger Lock Front-End
 
-Angular 22 + Tailwind CSS v4 Single Page Application for the LedgerLock digital wallet and utility bill-payment platform.
+Angular 22 + Tailwind CSS v4 Single Page Application for the Ledger Lock digital wallet and utility bill-payment platform.
 
 ## Tech Stack
 
@@ -14,7 +14,7 @@ Angular 22 + Tailwind CSS v4 Single Page Application for the LedgerLock digital 
 ## Prerequisites
 
 - Node.js 24+ and npm 12+
-- Running LedgerLock Spring Boot backend on `http://localhost:8080` (for live API calls)
+- Running Ledger Lock Spring Boot backend on `http://localhost:8080` (for live API calls)
 
 ## Local Development
 
