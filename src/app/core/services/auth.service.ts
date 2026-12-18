@@ -28,6 +28,7 @@ export class AuthService {
   private readonly _accessToken = signal<string | null>(null);
   private readonly _currentUser = signal<AccountDetails | null>(null);
   private readonly _isLoadingProfile = signal(false);
+  private hydrationPromise: Promise<void> | null = null;
 
   readonly accessToken = this._accessToken.asReadonly();
   readonly currentUser = this._currentUser.asReadonly();
@@ -56,7 +57,10 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<AccountDetails> {
     return this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, request).pipe(
-      tap((response) => this.persistSession(response)),
+      tap((response) => {
+        this.persistSession(response);
+        this.hydrationPromise = Promise.resolve();
+      }),
       switchMap(() => this.refreshProfile()),
     );
   }
@@ -81,14 +85,19 @@ export class AuthService {
   }
 
   hydrateSession(): Promise<void> {
+    if (this.hydrationPromise) {
+      return this.hydrationPromise;
+    }
+
     const session = this.readValidStoredSession();
     if (!session) {
       this.clearSessionState();
-      return Promise.resolve();
+      this.hydrationPromise = Promise.resolve();
+      return this.hydrationPromise;
     }
 
     this._accessToken.set(session.accessToken);
-    return firstValueFrom(
+    this.hydrationPromise = firstValueFrom(
       this.refreshProfile().pipe(
         map(() => undefined),
         catchError(() => {
@@ -97,10 +106,16 @@ export class AuthService {
         }),
       ),
     );
+    return this.hydrationPromise;
+  }
+
+  ensureHydrated(): Promise<void> {
+    return this.hydrationPromise ?? this.hydrateSession();
   }
 
   logout(redirectToLogin = true): void {
     this.clearSessionState();
+    this.hydrationPromise = Promise.resolve();
     if (redirectToLogin) {
       void this.router.navigate(['/login']);
     }

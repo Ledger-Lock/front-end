@@ -5,9 +5,12 @@ import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 
 export function roleGuard(...allowedRoles: AccountRole[]): CanActivateFn {
-  return (_route, state) => {
+  return async (_route, state) => {
     const authService = inject(AuthService);
     const router = inject(Router);
+    const toastService = inject(ToastService);
+
+    await authService.ensureHydrated?.();
 
     if (!authService.isAuthenticated()) {
       return router.createUrlTree(['/login'], {
@@ -19,10 +22,7 @@ export function roleGuard(...allowedRoles: AccountRole[]): CanActivateFn {
       return true;
     }
 
-    inject(ToastService).warning(
-      'Access restricted',
-      'You do not have permission to view this page.',
-    );
+    toastService.warning('Access restricted', 'You do not have permission to view this page.');
     return router.createUrlTree(['/dashboard']);
   };
 }
