@@ -1,10 +1,22 @@
 import { TestBed } from '@angular/core/testing';
+import {
+  Event,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+} from '@angular/router';
+import { Subject } from 'rxjs';
+import { LoadingBarService } from '../../core/services/loading-bar.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BrandLogoComponent } from './brand-logo/brand-logo.component';
 import { EmptyStateComponent } from './empty-state/empty-state.component';
 import { IconComponent, IconName } from './icon/icon.component';
 import { PageHeaderComponent } from './page-header/page-header.component';
 import { StatusBadgeComponent } from './status-badge/status-badge.component';
 import { ToastContainerComponent } from './toast-container/toast-container.component';
+import { TopLoadingBarComponent } from './top-loading-bar/top-loading-bar.component';
 
 describe('Shared UI Kit Components', () => {
   it('renders StatusBadgeComponent with formatted label and semantic tone classes', () => {
@@ -57,6 +69,19 @@ describe('Shared UI Kit Components', () => {
     expect(toastService.toasts().length).toBe(0);
   });
 
+  it('renders BrandLogoComponent with mark svg and Ledger Lock HTML text', () => {
+    const fixture = TestBed.createComponent(BrandLogoComponent);
+    fixture.detectChanges();
+    const svg = fixture.nativeElement.querySelector('svg') as SVGElement;
+    expect(svg).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Ledger');
+    expect(fixture.nativeElement.textContent).toContain('Lock');
+
+    fixture.componentRef.setInput('size', 'md');
+    fixture.detectChanges();
+    expect(svg.getAttribute('class')).toContain('h-8');
+  });
+
   it('renders IconComponent across supported icon names', () => {
     const icons: IconName[] = [
       'wallet',
@@ -71,11 +96,14 @@ describe('Shared UI Kit Components', () => {
       'x',
       'alert',
       'clock',
+      'arrow-left',
       'arrow-right',
       'log-out',
       'menu',
       'refresh',
       'copy',
+      'eye',
+      'eye-off',
     ];
     const fixture = TestBed.createComponent(IconComponent);
     for (const icon of icons) {
@@ -83,5 +111,47 @@ describe('Shared UI Kit Components', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('svg')).toBeTruthy();
     }
+  });
+
+  it('renders TopLoadingBarComponent during router navigation and HTTP requests', () => {
+    const events$ = new Subject<Event>();
+    TestBed.overrideProvider(Router, {
+      useValue: { events: events$.asObservable() },
+    });
+
+    const loadingBar = TestBed.inject(LoadingBarService);
+    const fixture = TestBed.createComponent(TopLoadingBarComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+    events$.next(new NavigationStart(1, '/dashboard'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeTruthy();
+
+    events$.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+    events$.next(new NavigationStart(2, '/pay'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeTruthy();
+
+    events$.next(new NavigationCancel(2, '/pay', 'cancelled'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+    events$.next(new NavigationStart(3, '/oops'));
+    fixture.detectChanges();
+    events$.next(new NavigationError(3, '/oops', new Error('failed')));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+
+    loadingBar.startRequest();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeTruthy();
+    loadingBar.endRequest();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
   });
 });
