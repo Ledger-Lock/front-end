@@ -35,15 +35,8 @@ export const routes: Routes = [
       {
         path: 'wallet',
         canActivate: [roleGuard('CUSTOMER', 'AGENT')],
-        data: {
-          eyebrow: 'Banking',
-          title: 'Wallet & Top-Up',
-          subtitle: 'Inspect your EGP balances, immutable ledger history, and top up funds.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
-          ),
+          import('./features/wallet/wallet.component').then((m) => m.WalletComponent),
       },
       {
         path: 'payments/pay',

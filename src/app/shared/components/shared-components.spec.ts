@@ -14,6 +14,7 @@ import { BrandLogoComponent } from './brand-logo/brand-logo.component';
 import { EmptyStateComponent } from './empty-state/empty-state.component';
 import { IconComponent, IconName } from './icon/icon.component';
 import { PageHeaderComponent } from './page-header/page-header.component';
+import { SelectFieldComponent } from './select-field/select-field.component';
 import { StatusBadgeComponent } from './status-badge/status-badge.component';
 import { ToastContainerComponent } from './toast-container/toast-container.component';
 import { TopLoadingBarComponent } from './top-loading-bar/top-loading-bar.component';
@@ -153,5 +154,55 @@ describe('Shared UI Kit Components', () => {
     loadingBar.endRequest();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it('renders SelectFieldComponent, selects options, and supports CVA and Escape/outside close', () => {
+    const fixture = TestBed.createComponent(SelectFieldComponent);
+    fixture.componentRef.setInput('options', [
+      { value: 'CARD', label: 'Simulated Card' },
+      { value: 'CASH', label: 'Agent Cash', description: 'Deposit via agent' },
+    ]);
+    fixture.componentRef.setInput('ariaLabel', 'Payment method');
+    fixture.detectChanges();
+
+    const changed: string[] = [];
+    const sub = fixture.componentInstance.valueChange.subscribe((v) => changed.push(v));
+
+    fixture.componentInstance.writeValue('CARD');
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector(
+      'button[aria-label="Payment method"]',
+    ) as HTMLButtonElement;
+    expect(trigger.textContent).toContain('Simulated Card');
+
+    trigger.click();
+    fixture.detectChanges();
+    const options = fixture.nativeElement.querySelectorAll(
+      'button[role="option"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(options.length).toBe(2);
+
+    options[1].click();
+    fixture.detectChanges();
+    expect(changed).toEqual(['CASH']);
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeTruthy();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    trigger.click();
+    fixture.detectChanges();
+    document.body.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    fixture.componentInstance.setDisabledState(true);
+    fixture.detectChanges();
+    expect(trigger.disabled).toBe(true);
+    sub.unsubscribe();
   });
 });
