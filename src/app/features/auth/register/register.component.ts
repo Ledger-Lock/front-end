@@ -49,7 +49,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
 }
 
 @Component({
-  selector: 'app-register',
+  selector: 'll-register',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent, IconComponent],
   template: `
@@ -59,7 +59,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
       <div class="mx-auto w-full max-w-md">
         <div class="mb-8 flex justify-center">
           <a routerLink="/" aria-label="Ledger Lock home">
-            <app-brand-logo size="md" />
+            <ll-brand-logo size="md" />
           </a>
         </div>
 
@@ -70,7 +70,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
               (click)="goBack()"
               class="inline-flex items-center gap-1 text-xs font-medium text-granite transition-colors hover:text-ink-black hover:underline"
             >
-              <app-icon name="arrow-left" [size]="14" />
+              <ll-icon name="arrow-left" [size]="14" />
               <span>Back</span>
             </button>
           </div>
@@ -88,7 +88,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
               role="alert"
               class="mt-5 flex items-start gap-2.5 rounded-[20px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900"
             >
-              <app-icon name="alert" [size]="18" class="mt-0.5 text-rose-700" />
+              <ll-icon name="alert" [size]="18" class="mt-0.5 text-rose-700" />
               <span>{{ errorMessage() }}</span>
             </div>
           }
@@ -185,7 +185,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                   [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
                   class="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
                 >
-                  <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                  <ll-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
                 </button>
               </div>
 
@@ -201,7 +201,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                     [class.text-rose-700]="!check.met && form.controls.password.touched"
                     [class.text-slate-gray]="!check.met && !form.controls.password.touched"
                   >
-                    <app-icon [name]="check.met ? 'check' : 'x'" [size]="14" />
+                    <ll-icon [name]="check.met ? 'check' : 'x'" [size]="14" />
                     <span>{{ check.label }}</span>
                   </li>
                 }
@@ -229,7 +229,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                   "
                   class="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
                 >
-                  <app-icon [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                  <ll-icon [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
                 </button>
               </div>
               @if (
@@ -249,7 +249,7 @@ function passwordsMatchValidator(group: AbstractControl): ValidationErrors | nul
                 <span>Creating account...</span>
               } @else {
                 <span>Create account</span>
-                <app-icon name="arrow-right" [size]="16" />
+                <ll-icon name="arrow-right" [size]="16" />
               }
             </button>
           </form>

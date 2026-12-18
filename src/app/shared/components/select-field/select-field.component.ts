@@ -22,7 +22,7 @@ export interface SelectOption {
 }
 
 @Component({
-  selector: 'app-select-field',
+  selector: 'll-select-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
@@ -88,7 +88,7 @@ export interface SelectOption {
                 }
               </span>
               @if (opt.value === activeValue()) {
-                <app-icon name="check" [size]="15" class="shrink-0 text-ledger-emerald-dark" />
+                <ll-icon name="check" [size]="15" class="shrink-0 text-ledger-emerald-dark" />
               }
             </button>
           }

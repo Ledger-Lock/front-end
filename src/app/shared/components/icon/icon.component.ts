@@ -23,7 +23,7 @@ export type IconName =
   | 'eye-off';
 
 @Component({
-  selector: 'app-icon',
+  selector: 'll-icon',
   standalone: true,
   template: `
     <svg

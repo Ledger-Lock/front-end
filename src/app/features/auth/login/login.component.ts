@@ -10,7 +10,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
-  selector: 'app-login',
+  selector: 'll-login',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, BrandLogoComponent, IconComponent],
   template: `
@@ -20,7 +20,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
       <div class="mx-auto w-full max-w-md">
         <div class="mb-8 flex justify-center">
           <a routerLink="/" aria-label="Ledger Lock home">
-            <app-brand-logo size="md" />
+            <ll-brand-logo size="md" />
           </a>
         </div>
 
@@ -33,7 +33,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
               (click)="goBack()"
               class="inline-flex items-center gap-1 text-xs font-medium text-granite transition-colors hover:text-ink-black hover:underline"
             >
-              <app-icon name="arrow-left" [size]="14" />
+              <ll-icon name="arrow-left" [size]="14" />
               <span>Back</span>
             </button>
           </div>
@@ -48,7 +48,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
               role="alert"
               class="mt-5 flex items-start gap-2.5 rounded-[20px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900"
             >
-              <app-icon name="alert" [size]="18" class="mt-0.5 text-rose-700" />
+              <ll-icon name="alert" [size]="18" class="mt-0.5 text-rose-700" />
               <span>{{ errorMessage() }}</span>
             </div>
           }
@@ -90,7 +90,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                   [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
                   class="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
                 >
-                  <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                  <ll-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
                 </button>
               </div>
               @if (form.controls.password.touched && form.controls.password.invalid) {
@@ -107,7 +107,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
                 <span>Signing in...</span>
               } @else {
                 <span>Sign in</span>
-                <app-icon name="arrow-right" [size]="16" />
+                <ll-icon name="arrow-right" [size]="16" />
               }
             </button>
           </form>

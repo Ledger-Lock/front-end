@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 @Component({
-  selector: 'app-page-header',
+  selector: 'll-page-header',
   standalone: true,
   template: `
     <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

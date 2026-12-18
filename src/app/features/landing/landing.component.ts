@@ -6,7 +6,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 @Component({
-  selector: 'app-landing',
+  selector: 'll-landing',
   standalone: true,
   imports: [RouterLink, BrandLogoComponent, IconComponent, StatusBadgeComponent],
   template: `
@@ -18,7 +18,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
           class="floating-nav-pill flex items-center justify-between gap-4 px-5 py-3 md:px-10"
         >
           <a routerLink="/" aria-label="Ledger Lock home" class="flex items-center">
-            <app-brand-logo />
+            <ll-brand-logo />
           </a>
 
           <div class="hidden items-center gap-8 text-sm font-medium text-ink-black md:flex">
@@ -37,7 +37,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
             @if (authService.isAuthenticated()) {
               <a routerLink="/dashboard" class="btn-ink-pill min-h-11">
                 <span>Open Dashboard</span>
-                <app-icon name="arrow-right" [size]="16" />
+                <ll-icon name="arrow-right" [size]="16" />
               </a>
             } @else {
               <a routerLink="/login" class="btn-outlined-pill min-h-11 px-4 text-sm">Sign in</a>
@@ -86,12 +86,12 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
                 @if (authService.isAuthenticated()) {
                   <a routerLink="/dashboard" class="btn-ink-pill min-h-11">
                     <span>Go to Dashboard</span>
-                    <app-icon name="arrow-right" [size]="16" />
+                    <ll-icon name="arrow-right" [size]="16" />
                   </a>
                 } @else {
                   <a routerLink="/register" class="btn-ink-pill min-h-11">
                     <span>Get started</span>
-                    <app-icon name="arrow-right" [size]="16" />
+                    <ll-icon name="arrow-right" [size]="16" />
                   </a>
                   <a routerLink="/login" class="btn-outlined-pill min-h-11">Sign in</a>
                 }
@@ -105,7 +105,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
               >
                 <div class="flex items-center justify-between">
                   <span class="eyebrow-label">Wallet Snapshot</span>
-                  <app-status-badge status="COMPLETED" label="VERIFIED" />
+                  <ll-status-badge status="COMPLETED" label="VERIFIED" />
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -120,7 +120,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
                   <div class="rounded-[20px] bg-white p-4 border border-dust-taupe/60">
                     <div class="flex items-center justify-between text-xs text-slate-gray">
                       <span>ElectroCo &middot; Electricity</span>
-                      <app-status-badge status="FUNDS_HELD" />
+                      <ll-status-badge status="FUNDS_HELD" />
                     </div>
                     <div class="tabular-nums mt-1 font-mono text-lg font-medium text-charcoal">
                       EGP 352.50
@@ -146,7 +146,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
               <div
                 class="flex h-11 w-11 items-center justify-center rounded-full bg-canvas-cream text-ink-black"
               >
-                <app-icon name="wallet" [size]="20" />
+                <ll-icon name="wallet" [size]="20" />
               </div>
               <h3 class="mt-5 text-xl font-medium tracking-[-0.01em] text-ink-black">
                 Immutable EGP Ledger
@@ -161,7 +161,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
               <div
                 class="flex h-11 w-11 items-center justify-center rounded-full bg-canvas-cream text-ink-black"
               >
-                <app-icon name="receipt" [size]="20" />
+                <ll-icon name="receipt" [size]="20" />
               </div>
               <h3 class="mt-5 text-xl font-medium tracking-[-0.01em] text-ink-black">
                 Idempotent Bill Payments
@@ -176,7 +176,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
               <div
                 class="flex h-11 w-11 items-center justify-center rounded-full bg-canvas-cream text-ink-black"
               >
-                <app-icon name="file-spreadsheet" [size]="20" />
+                <ll-icon name="file-spreadsheet" [size]="20" />
               </div>
               <h3 class="mt-5 text-xl font-medium tracking-[-0.01em] text-ink-black">
                 Settlement Reconciliation

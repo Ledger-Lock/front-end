@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 @Component({
-  selector: 'app-brand-logo',
+  selector: 'll-brand-logo',
   standalone: true,
   template: `
     <span class="inline-flex items-center gap-2 select-none">

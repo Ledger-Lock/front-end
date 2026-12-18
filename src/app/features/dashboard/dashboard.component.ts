@@ -12,7 +12,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
 import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
 
 @Component({
-  selector: 'app-dashboard',
+  selector: 'll-dashboard',
   standalone: true,
   imports: [
     DatePipe,
@@ -24,7 +24,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
     IconComponent,
   ],
   template: `
-    <app-page-header
+    <ll-page-header
       [eyebrow]="isOpsRole() ? 'Operations Hub' : 'Account Overview'"
       [title]="'Welcome, ' + (user()?.fullName ?? 'User')"
       [subtitle]="
@@ -40,17 +40,17 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           class="btn-outlined-pill min-h-11 px-4 text-xs font-mono"
           aria-label="Copy account UUID"
         >
-          <app-icon name="copy" [size]="14" />
+          <ll-icon name="copy" [size]="14" />
           <span>Copy ID</span>
         </button>
       }
       @if (!isOpsRole()) {
         <a routerLink="/wallet" [queryParams]="{ modal: 'top-up' }" class="btn-ink-pill min-h-11">
-          <app-icon name="plus" [size]="16" />
+          <ll-icon name="plus" [size]="16" />
           <span>Top Up</span>
         </a>
       }
-    </app-page-header>
+    </ll-page-header>
 
     @if (isOpsRole()) {
       <section class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -67,7 +67,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           </p>
           <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
             <span>Open Lookup</span>
-            <app-icon name="arrow-right" [size]="15" />
+            <ll-icon name="arrow-right" [size]="15" />
           </span>
         </a>
 
@@ -84,7 +84,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           </p>
           <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
             <span>Manage Accounts</span>
-            <app-icon name="arrow-right" [size]="15" />
+            <ll-icon name="arrow-right" [size]="15" />
           </span>
         </a>
 
@@ -101,7 +101,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           </p>
           <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
             <span>Open Reconciliation</span>
-            <app-icon name="arrow-right" [size]="15" />
+            <ll-icon name="arrow-right" [size]="15" />
           </span>
         </a>
 
@@ -119,7 +119,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
             </p>
             <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
               <span>Configure Catalog</span>
-              <app-icon name="arrow-right" [size]="15" />
+              <ll-icon name="arrow-right" [size]="15" />
             </span>
           </a>
         }
@@ -131,7 +131,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-rose-300 bg-rose-50 px-5 py-4 text-sm text-rose-900"
         >
           <div class="flex items-center gap-2.5">
-            <app-icon name="alert" [size]="18" class="text-rose-700" />
+            <ll-icon name="alert" [size]="18" class="text-rose-700" />
             <span>{{ errorMessage() }}</span>
           </div>
           <button
@@ -140,7 +140,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
             [disabled]="loading()"
             class="btn-outlined-pill min-h-11 px-4 text-xs disabled:opacity-50"
           >
-            <app-icon name="refresh" [size]="14" />
+            <ll-icon name="refresh" [size]="14" />
             <span>Retry</span>
           </button>
         </div>
@@ -178,7 +178,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           </div>
           <div class="mt-2 flex items-center gap-2 text-xs text-granite">
             <span>Tier:</span>
-            <app-status-badge [status]="user()?.verificationLevel ?? 'BASIC'" />
+            <ll-status-badge [status]="user()?.verificationLevel ?? 'BASIC'" />
           </div>
         </div>
       </section>
@@ -190,21 +190,21 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
           class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
         >
           <span>{{ user()?.role === 'AGENT' ? 'Agent Cash Top-Up' : 'Top Up Wallet' }}</span>
-          <app-icon name="arrow-right" [size]="16" />
+          <ll-icon name="arrow-right" [size]="16" />
         </a>
         <a
           routerLink="/payments/pay"
           class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
         >
           <span>Pay a Utility Bill</span>
-          <app-icon name="arrow-right" [size]="16" />
+          <ll-icon name="arrow-right" [size]="16" />
         </a>
         <a
           routerLink="/payments/lookup"
           class="flex min-h-11 items-center justify-between rounded-[24px] border border-dust-taupe/80 bg-white px-5 py-4 text-sm font-medium text-ink-black transition-colors hover:bg-lifted-cream"
         >
           <span>Lookup Payment Reference</span>
-          <app-icon name="arrow-right" [size]="16" />
+          <ll-icon name="arrow-right" [size]="16" />
         </a>
       </section>
 
@@ -227,7 +227,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
             </div>
           </div>
         } @else if (recentEntries().length === 0) {
-          <app-empty-state
+          <ll-empty-state
             icon="receipt"
             title="No ledger movements yet"
             description="Add funds or pay a bill to see your transaction history here."
@@ -235,7 +235,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
             <a routerLink="/wallet" [queryParams]="{ modal: 'top-up' }" class="btn-ink-pill">
               Top Up Wallet
             </a>
-          </app-empty-state>
+          </ll-empty-state>
         } @else {
           <div class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream">
             <div class="overflow-x-auto">
@@ -256,7 +256,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
                   @for (entry of recentEntries(); track entry.id) {
                     <tr class="transition-colors hover:bg-white/70">
                       <td class="px-5 py-3.5">
-                        <app-status-badge [status]="entry.type" />
+                        <ll-status-badge [status]="entry.type" />
                       </td>
                       <td class="px-5 py-3.5 font-mono text-xs text-ink-black">
                         {{ entry.paymentReference }}

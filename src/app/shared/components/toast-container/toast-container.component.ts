@@ -17,7 +17,7 @@ const TONE_ICON: Record<ToastTone, IconName> = {
 };
 
 @Component({
-  selector: 'app-toast-container',
+  selector: 'll-toast-container',
   standalone: true,
   imports: [IconComponent],
   template: `
@@ -30,7 +30,7 @@ const TONE_ICON: Record<ToastTone, IconName> = {
           class="pointer-events-auto flex items-start gap-3 rounded-[20px] border bg-lifted-cream p-4 text-ink-black card-halo"
           [class]="toneBorder(toast.tone)"
         >
-          <app-icon [name]="toneIcon(toast.tone)" [size]="18" class="mt-0.5 text-ink-black" />
+          <ll-icon [name]="toneIcon(toast.tone)" [size]="18" class="mt-0.5 text-ink-black" />
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium text-ink-black">{{ toast.title }}</div>
             @if (toast.message) {
@@ -43,7 +43,7 @@ const TONE_ICON: Record<ToastTone, IconName> = {
             aria-label="Dismiss notification"
             class="rounded-full p-1 text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
           >
-            <app-icon name="x" [size]="14" />
+            <ll-icon name="x" [size]="14" />
           </button>
         </div>
       }

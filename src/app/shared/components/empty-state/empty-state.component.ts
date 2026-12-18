@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { IconComponent, IconName } from '../icon/icon.component';
 
 @Component({
-  selector: 'app-empty-state',
+  selector: 'll-empty-state',
   standalone: true,
   imports: [IconComponent],
   template: `
@@ -12,7 +12,7 @@ import { IconComponent, IconName } from '../icon/icon.component';
       <div
         class="flex h-12 w-12 items-center justify-center rounded-full bg-canvas-cream text-ink-black"
       >
-        <app-icon [name]="icon()" [size]="22" />
+        <ll-icon [name]="icon()" [size]="22" />
       </div>
       <h2 class="mt-4 text-lg font-medium tracking-[-0.01em] text-ink-black">{{ title() }}</h2>
       @if (description()) {

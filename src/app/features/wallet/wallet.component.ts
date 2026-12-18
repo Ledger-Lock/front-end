@@ -52,7 +52,7 @@ const TOP_UP_PRESETS: readonly number[] = [100, 250, 500, 1000];
 const PAGE_SIZE = 10;
 
 @Component({
-  selector: 'app-wallet',
+  selector: 'll-wallet',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -66,7 +66,7 @@ const PAGE_SIZE = 10;
     EgpCurrencyPipe,
   ],
   template: `
-    <app-page-header
+    <ll-page-header
       eyebrow="Banking"
       title="Wallet &amp; Top-Up"
       subtitle="Inspect your EGP balances, immutable ledger movements, and fund your account."
@@ -78,7 +78,7 @@ const PAGE_SIZE = 10;
           class="btn-outlined-pill min-h-11 px-4 text-xs font-mono"
           aria-label="Copy wallet ID"
         >
-          <app-icon name="copy" [size]="14" />
+          <ll-icon name="copy" [size]="14" />
           <span>Copy Wallet ID</span>
         </button>
       }
@@ -88,10 +88,10 @@ const PAGE_SIZE = 10;
         [disabled]="authService.isBlocked()"
         class="btn-ink-pill min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <app-icon name="plus" [size]="16" />
+        <ll-icon name="plus" [size]="16" />
         <span>Top Up</span>
       </button>
-    </app-page-header>
+    </ll-page-header>
 
     <!-- Wallet Balance Summary -->
     @if (walletError(); as wErr) {
@@ -108,7 +108,7 @@ const PAGE_SIZE = 10;
           (click)="loadWallet()"
           class="btn-outlined-pill min-h-11 px-4 text-sm"
         >
-          <app-icon name="refresh" [size]="15" />
+          <ll-icon name="refresh" [size]="15" />
           <span>Retry</span>
         </button>
       </div>
@@ -142,7 +142,7 @@ const PAGE_SIZE = 10;
           <div class="flex items-center justify-between gap-2">
             <span class="eyebrow-label">Wallet Profile</span>
             @if (user(); as current) {
-              <app-status-badge [status]="current.verificationLevel" />
+              <ll-status-badge [status]="current.verificationLevel" />
             }
           </div>
           @if (walletLoading()) {
@@ -171,7 +171,7 @@ const PAGE_SIZE = 10;
 
         <div class="flex flex-wrap items-center gap-3">
           <div class="w-52">
-            <app-select-field
+            <ll-select-field
               ariaLabel="Filter by entry type"
               [options]="entryTypeOptions"
               [value]="typeFilter()"
@@ -180,7 +180,7 @@ const PAGE_SIZE = 10;
           </div>
 
           <div class="w-44">
-            <app-select-field
+            <ll-select-field
               ariaLabel="Sort ledger entries"
               [options]="sortOptions"
               [value]="sortOrder()"
@@ -204,7 +204,7 @@ const PAGE_SIZE = 10;
             (click)="loadTransactions()"
             class="btn-outlined-pill min-h-11 px-4 text-sm"
           >
-            <app-icon name="refresh" [size]="15" />
+            <ll-icon name="refresh" [size]="15" />
             <span>Retry</span>
           </button>
         </div>
@@ -218,7 +218,7 @@ const PAGE_SIZE = 10;
         </div>
       } @else if (ledgerPage(); as pageData) {
         @if (pageData.items.length === 0) {
-          <app-empty-state
+          <ll-empty-state
             icon="receipt"
             title="No ledger entries found"
             description="Adjust your entry type filter or top up your wallet to create your first ledger movement."
@@ -231,7 +231,7 @@ const PAGE_SIZE = 10;
             >
               Top Up Wallet
             </button>
-          </app-empty-state>
+          </ll-empty-state>
         } @else {
           <div
             class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
@@ -253,7 +253,7 @@ const PAGE_SIZE = 10;
                   @for (entry of pageData.items; track entry.id) {
                     <tr class="transition-colors hover:bg-canvas-cream/40">
                       <td class="px-6 py-4 whitespace-nowrap">
-                        <app-status-badge [status]="entry.type" />
+                        <ll-status-badge [status]="entry.type" />
                       </td>
                       <td class="px-6 py-4">
                         <div class="font-medium text-ink-black">{{ entry.reason }}</div>
@@ -265,7 +265,7 @@ const PAGE_SIZE = 10;
                             [attr.aria-label]="'Copy payment reference ' + entry.paymentReference"
                             class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite transition-colors hover:bg-canvas-cream hover:text-ink-black"
                           >
-                            <app-icon name="copy" [size]="12" />
+                            <ll-icon name="copy" [size]="12" />
                           </button>
                         </div>
                       </td>
@@ -351,7 +351,7 @@ const PAGE_SIZE = 10;
               aria-label="Close top-up dialog"
               class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black transition-colors hover:bg-canvas-cream disabled:opacity-50"
             >
-              <app-icon name="x" [size]="18" />
+              <ll-icon name="x" [size]="18" />
             </button>
           </div>
 
@@ -403,7 +403,7 @@ const PAGE_SIZE = 10;
                 Funding method
               </label>
               <div class="mt-2">
-                <app-select-field
+                <ll-select-field
                   inputId="topup-method"
                   ariaLabel="Funding method"
                   formControlName="method"

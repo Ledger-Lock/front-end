@@ -4,7 +4,7 @@ import { ToastContainerComponent } from './shared/components/toast-container/toa
 import { TopLoadingBarComponent } from './shared/components/top-loading-bar/top-loading-bar.component';
 
 @Component({
-  selector: 'app-root',
+  selector: 'll-root',
   imports: [RouterOutlet, ToastContainerComponent, TopLoadingBarComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',

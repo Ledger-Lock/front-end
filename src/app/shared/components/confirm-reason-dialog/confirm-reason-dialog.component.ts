@@ -13,7 +13,7 @@ function nonBlankValidator(control: AbstractControl<string>): ValidationErrors |
 }
 
 @Component({
-  selector: 'app-confirm-reason-dialog',
+  selector: 'll-confirm-reason-dialog',
   standalone: true,
   imports: [ReactiveFormsModule, IconComponent],
   template: `
@@ -41,7 +41,7 @@ function nonBlankValidator(control: AbstractControl<string>): ValidationErrors |
               aria-label="Close dialog"
               class="flex h-9 w-9 items-center justify-center rounded-full border border-dust-taupe text-ink-black transition-colors hover:bg-canvas-cream"
             >
-              <app-icon name="x" [size]="16" />
+              <ll-icon name="x" [size]="16" />
             </button>
           </div>
 
