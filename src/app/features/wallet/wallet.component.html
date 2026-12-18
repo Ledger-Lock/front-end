@@ -98,6 +98,17 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
+      <form [formGroup]="searchForm" (ngSubmit)="onSearchSubmit()" class="flex items-center gap-2">
+        <input
+          aria-label="Search ledger by reference or reason"
+          type="text"
+          formControlName="query"
+          placeholder="Search reference or reason..."
+          class="w-52 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+        />
+        <button type="submit" class="btn-outlined-pill min-h-10 px-4 text-xs">Search</button>
+      </form>
+
       <div class="w-52">
         <ll-select-field
           ariaLabel="Filter by entry type"

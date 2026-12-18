@@ -57,6 +57,9 @@ export class WalletApiService {
     if (query.type) {
       params = params.set('type', query.type);
     }
+    if (query.query?.trim()) {
+      params = params.set('query', query.query.trim());
+    }
     if (query.sort) {
       params = params.set('sort', query.sort);
     }

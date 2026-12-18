@@ -41,6 +41,7 @@ export interface WalletTransactionsQuery {
   page?: number;
   size?: number;
   type?: LedgerEntryType | '';
+  query?: string;
   sort?: 'asc' | 'desc';
 }
 

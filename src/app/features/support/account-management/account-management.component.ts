@@ -14,7 +14,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Observable, finalize, forkJoin } from 'rxjs';
 import {
+  AccountDetails,
   AccountProfile,
+  AccountRole,
+  PagedAccountsResponse,
   ProvisionableRole,
   WalletResponse,
   WalletTransactionsResponse,
@@ -84,6 +87,14 @@ const ACTION_META: Record<LifecycleAction, ActionMeta> = {
   },
 };
 
+const DIRECTORY_ROLE_OPTIONS: readonly SelectOption[] = [
+  { value: '', label: 'All roles' },
+  { value: 'CUSTOMER', label: 'Customer' },
+  { value: 'AGENT', label: 'Agent' },
+  { value: 'SUPPORT', label: 'Support' },
+  { value: 'ADMIN', label: 'Admin' },
+];
+
 const PROVISION_ROLE_OPTIONS: readonly SelectOption[] = [
   { value: 'AGENT', label: 'Agent', description: 'Retail cash-in and bill payment operator' },
   { value: 'SUPPORT', label: 'Support', description: 'Refund reviews, blocks, and reconciliation' },
@@ -119,11 +130,17 @@ export class AccountManagementComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly roleOptions = PROVISION_ROLE_OPTIONS;
+  protected readonly directoryRoleOptions = DIRECTORY_ROLE_OPTIONS;
   protected readonly isSupport = computed(() => this.authService.userRole() === 'SUPPORT');
   protected readonly isAdmin = computed(() => this.authService.userRole() === 'ADMIN');
 
   protected readonly lookupForm = this.fb.nonNullable.group({
     userId: ['', [Validators.required]],
+  });
+
+  protected readonly directoryFilterForm = this.fb.nonNullable.group({
+    query: [''],
+    role: ['' as AccountRole | ''],
   });
 
   protected readonly provisionForm = this.fb.nonNullable.group(
@@ -161,6 +178,10 @@ export class AccountManagementComponent implements OnInit {
   protected readonly showProvisionConfirmPassword = signal(false);
 
   protected readonly inspectedUserId = signal('');
+  protected readonly directory = signal<PagedAccountsResponse | null>(null);
+  protected readonly directoryLoading = signal(false);
+  protected readonly directoryError = signal<string | null>(null);
+  protected readonly directoryPage = signal(0);
   protected readonly wallet = signal<WalletResponse | null>(null);
   protected readonly transactions = signal<WalletTransactionsResponse | null>(null);
   protected readonly updatedProfile = signal<AccountProfile | null>(null);
@@ -176,6 +197,7 @@ export class AccountManagementComponent implements OnInit {
   });
 
   private lastLoadedUserId = '';
+  private lastDirectoryKey = '';
 
   ngOnInit(): void {
     this.route.queryParamMap
@@ -202,6 +224,71 @@ export class AccountManagementComponent implements OnInit {
       relativeTo: this.route,
       queryParams: { userId },
       queryParamsHandling: 'merge',
+    });
+  }
+
+  searchDirectory(): void {
+    const raw = this.directoryFilterForm.getRawValue();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        q: raw.query.trim() || null,
+        role: raw.role || null,
+        dirPage: null,
+      },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  resetDirectoryFilters(): void {
+    this.directoryFilterForm.reset({ query: '', role: '' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: null, role: null, dirPage: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  selectDirectoryAccount(account: AccountDetails): void {
+    this.updatedProfile.set(account);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { userId: account.id },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  clearInspectedAccount(): void {
+    this.lastLoadedUserId = '';
+    this.inspectedUserId.set('');
+    this.wallet.set(null);
+    this.transactions.set(null);
+    this.error.set(null);
+    this.lookupForm.reset({ userId: '' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { userId: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  goToDirectoryPage(page: number): void {
+    if (page < 0) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { dirPage: page === 0 ? null : page },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  copyUserId(userId: string): void {
+    if (!navigator.clipboard) {
+      return;
+    }
+    void navigator.clipboard.writeText(userId).then(() => {
+      this.toastService.info('User UUID copied', userId);
     });
   }
 
@@ -369,7 +456,53 @@ export class AccountManagementComponent implements OnInit {
       this.lookupForm.controls.userId.setValue(userId);
       this.updatedProfile.set(null);
       this.loadAccount(userId);
+    } else if (!userId && this.lastLoadedUserId) {
+      this.lastLoadedUserId = '';
+      this.inspectedUserId.set('');
+      this.wallet.set(null);
+      this.transactions.set(null);
+      this.error.set(null);
     }
+
+    const q = (params.get('q') ?? '').trim();
+    const roleParam = (params.get('role') ?? '').trim() as AccountRole | '';
+    const validRole: AccountRole | '' =
+      roleParam === 'CUSTOMER' ||
+      roleParam === 'AGENT' ||
+      roleParam === 'SUPPORT' ||
+      roleParam === 'ADMIN'
+        ? roleParam
+        : '';
+    const rawDirPage = Number(params.get('dirPage') ?? '0');
+    const dirPage = Number.isInteger(rawDirPage) && rawDirPage >= 0 ? rawDirPage : 0;
+    this.directoryPage.set(dirPage);
+    this.directoryFilterForm.patchValue({ query: q, role: validRole }, { emitEvent: false });
+
+    const dirKey = `${q}|${validRole}|${dirPage}`;
+    if (!userId && dirKey !== this.lastDirectoryKey) {
+      this.lastDirectoryKey = dirKey;
+      this.loadDirectory(q, validRole, dirPage);
+    }
+  }
+
+  protected reloadDirectory(): void {
+    const raw = this.directoryFilterForm.getRawValue();
+    this.loadDirectory(raw.query.trim(), raw.role, this.directoryPage());
+  }
+
+  private loadDirectory(query: string, role: AccountRole | '', page: number): void {
+    this.directoryLoading.set(true);
+    this.directoryError.set(null);
+    this.adminAccountsApi
+      .searchAccounts({ query, role, page, size: 10 })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.directoryLoading.set(false)),
+      )
+      .subscribe({
+        next: (res) => this.directory.set(res),
+        error: (err: unknown) => this.directoryError.set(normalizeHttpError(err).message),
+      });
   }
 
   private loadAccount(userId: string): void {

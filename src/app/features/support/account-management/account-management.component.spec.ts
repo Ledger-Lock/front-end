@@ -142,6 +142,11 @@ describe('AccountManagementComponent', () => {
             block: blockSpy,
             unblock: unblockSpy,
             provisionAccount: provisionSpy,
+            searchAccounts: vi
+              .fn()
+              .mockReturnValue(
+                of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+              ),
           },
         },
         {
@@ -320,5 +325,31 @@ describe('AccountManagementComponent', () => {
       reason: 'Onboarded support analyst',
     });
     expect(toastSpy.success).toHaveBeenCalled();
+  });
+
+  it('filters, paginates, and resets the user directory', () => {
+    const { fixture } = setup({ role: 'SUPPORT' });
+
+    fixture.componentInstance['directoryFilterForm'].setValue({
+      query: 'alice',
+      role: 'CUSTOMER',
+    });
+    fixture.componentInstance['searchDirectory']();
+    fixture.componentInstance['goToDirectoryPage'](1);
+    fixture.componentInstance['resetDirectoryFilters']();
+    fixture.componentInstance['selectDirectoryAccount']({
+      id: 'user-dir-1',
+      role: 'CUSTOMER',
+      verificationLevel: 'BASIC',
+      active: true,
+      manuallyBlocked: false,
+      velocityBlockedUntil: null,
+      fullName: 'Alice',
+      email: 'alice@example.com',
+      phoneNumber: '+201000000000',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['inspectedUserId']()).toBe('user-dir-1');
   });
 });

@@ -1,4 +1,5 @@
 export * from './admin-accounts-api.service';
+export * from './admin-config-api.service';
 export * from './auth.service';
 export * from './catalog-api.service';
 export * from './idempotency.service';

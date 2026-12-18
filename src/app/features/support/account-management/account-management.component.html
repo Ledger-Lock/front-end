@@ -191,11 +191,183 @@
     }
   </section>
 } @else {
-  <ll-empty-state
-    icon="users"
-    title="Inspect an account"
-    description="Enter a user UUID above to view wallet balances, ledger entries, and execute support or admin lifecycle actions."
-  />
+  <!-- Searchable User Directory -->
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <span class="eyebrow-label">Directory</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">Search Accounts</h2>
+      </div>
+      @if (directory(); as dir) {
+        <span class="font-mono text-xs text-granite tabular-nums">
+          {{ dir.totalElements }} total accounts
+        </span>
+      }
+    </div>
+
+    <form
+      [formGroup]="directoryFilterForm"
+      (ngSubmit)="searchDirectory()"
+      class="mb-6 grid gap-3 sm:grid-cols-[1fr_200px_auto_auto] sm:items-end"
+    >
+      <div>
+        <label for="dir-query" class="mb-1.5 block text-xs font-medium text-granite">
+          Name, email, or phone
+        </label>
+        <input
+          id="dir-query"
+          type="text"
+          formControlName="query"
+          placeholder="Search by name, email, or phone..."
+          class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+        />
+      </div>
+      <div>
+        <label for="dir-role" class="mb-1.5 block text-xs font-medium text-granite">Role</label>
+        <ll-select-field
+          inputId="dir-role"
+          formControlName="role"
+          [options]="directoryRoleOptions"
+          placeholder="All roles"
+        />
+      </div>
+      <button
+        type="submit"
+        [disabled]="directoryLoading()"
+        class="btn-ink-pill min-h-11 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <ll-icon name="search" [size]="15" />
+        <span>Filter</span>
+      </button>
+      <button
+        type="button"
+        (click)="resetDirectoryFilters()"
+        [disabled]="directoryLoading()"
+        class="btn-outlined-pill min-h-11 px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Reset
+      </button>
+    </form>
+
+    @if (directoryError(); as dirErr) {
+      <div
+        role="alert"
+        class="flex flex-col items-start justify-between gap-3 rounded-[20px] border border-rose-300 bg-rose-50 p-4 text-rose-950 sm:flex-row sm:items-center"
+      >
+        <p class="text-sm">{{ dirErr }}</p>
+        <button
+          type="button"
+          (click)="reloadDirectory()"
+          class="btn-outlined-pill min-h-10 px-4 text-xs"
+        >
+          Retry
+        </button>
+      </div>
+    } @else if (directoryLoading()) {
+      <div class="space-y-3">
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+        <div class="h-12 animate-pulse rounded-[16px] bg-white/70"></div>
+      </div>
+    } @else if (directory(); as dir) {
+      @if (dir.items.length === 0) {
+        <ll-empty-state
+          icon="users"
+          title="No matching accounts"
+          description="Try clearing the search query or selecting a different role filter."
+        />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[680px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/70 text-xs uppercase tracking-wider text-granite"
+            >
+              <tr>
+                <th class="pb-3 pr-4">Account</th>
+                <th class="pb-3 pr-4">Contact</th>
+                <th class="pb-3 pr-4">Role & Tier</th>
+                <th class="pb-3 pr-4">Status</th>
+                <th class="pb-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/40">
+              @for (acc of dir.items; track acc.id) {
+                <tr class="hover:bg-white/60">
+                  <td class="py-3.5 pr-4">
+                    <div class="font-medium text-ink-black">{{ acc.fullName || 'Unnamed' }}</div>
+                    <div class="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-granite">
+                      <span>{{ acc.id }}</span>
+                      <button
+                        type="button"
+                        (click)="copyUserId(acc.id)"
+                        aria-label="Copy user UUID"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite hover:bg-canvas-cream hover:text-ink-black"
+                      >
+                        <ll-icon name="copy" [size]="12" />
+                      </button>
+                    </div>
+                  </td>
+                  <td class="py-3.5 pr-4 text-xs text-ink-black">
+                    <div>{{ acc.email || '—' }}</div>
+                    <div class="mt-0.5 font-mono text-granite">{{ acc.phoneNumber || '—' }}</div>
+                  </td>
+                  <td class="py-3.5 pr-4">
+                    <div class="flex flex-wrap gap-1.5">
+                      <ll-status-badge [status]="acc.role" />
+                      <ll-status-badge [status]="acc.verificationLevel" />
+                    </div>
+                  </td>
+                  <td class="py-3.5 pr-4">
+                    <div class="flex flex-wrap gap-1.5">
+                      <ll-status-badge [status]="acc.active ? 'ACTIVE' : 'INACTIVE'" />
+                      @if (acc.manuallyBlocked) {
+                        <ll-status-badge status="BLOCKED" />
+                      }
+                    </div>
+                  </td>
+                  <td class="py-3.5 text-right">
+                    <button
+                      type="button"
+                      (click)="selectDirectoryAccount(acc)"
+                      class="btn-outlined-pill min-h-10 px-4 text-xs"
+                    >
+                      Inspect
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (dir.totalPages > 1) {
+          <div
+            class="mt-5 flex items-center justify-between border-t border-dust-taupe/50 pt-4 text-xs text-granite"
+          >
+            <span class="tabular-nums">Page {{ dir.page + 1 }} of {{ dir.totalPages }}</span>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                (click)="goToDirectoryPage(dir.page - 1)"
+                [disabled]="dir.page === 0"
+                class="btn-outlined-pill min-h-10 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                (click)="goToDirectoryPage(dir.page + 1)"
+                [disabled]="dir.page + 1 >= dir.totalPages"
+                class="btn-outlined-pill min-h-10 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
 }
 
 <ll-confirm-reason-dialog

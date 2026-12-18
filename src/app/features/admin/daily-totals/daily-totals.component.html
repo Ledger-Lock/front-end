@@ -1,0 +1,159 @@
+<ll-page-header
+  eyebrow="Administration"
+  title="Daily Financial Totals"
+  subtitle="Aggregated payment counts, principal volume, fees earned, agent commissions, and failures per biller."
+/>
+
+<form
+  [formGroup]="dateForm"
+  (ngSubmit)="applyDate()"
+  class="surface-stadium mb-8 flex flex-col gap-3 border border-dust-taupe/70 bg-lifted-cream p-5 sm:flex-row sm:items-end card-halo"
+>
+  <div class="flex-1">
+    <label for="totals-date" class="mb-1.5 block text-xs font-medium text-granite">
+      Accounting Date
+    </label>
+    <input
+      id="totals-date"
+      type="date"
+      formControlName="date"
+      class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
+    />
+  </div>
+  <button
+    type="submit"
+    [disabled]="loading()"
+    class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <ll-icon name="search" [size]="15" />
+    <span>Load Totals</span>
+  </button>
+  <button
+    type="button"
+    (click)="resetToToday()"
+    [disabled]="loading()"
+    class="btn-outlined-pill min-h-11 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    Today
+  </button>
+</form>
+
+@if (error(); as errMsg) {
+  <div
+    role="alert"
+    class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+  >
+    <div>
+      <h2 class="font-semibold">Unable to load daily totals</h2>
+      <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
+    </div>
+    <button type="button" (click)="retry()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+      <ll-icon name="refresh" [size]="15" />
+      <span>Retry</span>
+    </button>
+  </div>
+} @else if (loading()) {
+  <div class="space-y-6">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="surface-stadium h-32 animate-pulse bg-lifted-cream p-6 card-halo"></div>
+      <div class="surface-stadium h-32 animate-pulse bg-lifted-cream p-6 card-halo"></div>
+      <div class="surface-stadium h-32 animate-pulse bg-lifted-cream p-6 card-halo"></div>
+    </div>
+    <div class="surface-stadium h-56 animate-pulse bg-lifted-cream p-8 card-halo"></div>
+  </div>
+} @else if (summary(); as s) {
+  <!-- Overall KPIs -->
+  <section class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-6 card-halo">
+      <span class="eyebrow-label">Total Payment Volume</span>
+      <p class="mt-2 font-mono text-2xl font-medium text-ink-black tabular-nums">
+        {{ s.totalPaymentVolume | egpCurrency }}
+      </p>
+      <p class="mt-1 text-xs text-granite tabular-nums">
+        {{ s.completedPaymentsCount }} completed of {{ s.totalPaymentsCount }} attempts on
+        {{ s.date }}
+      </p>
+    </div>
+
+    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-6 card-halo">
+      <span class="eyebrow-label">Fees Earned</span>
+      <p class="mt-2 font-mono text-2xl font-medium text-emerald-700 tabular-nums">
+        {{ s.totalFeesEarned | egpCurrency }}
+      </p>
+      <p class="mt-1 text-xs text-granite tabular-nums">
+        Agent commissions: {{ s.totalAgentCommissionsPaid | egpCurrency }}
+      </p>
+    </div>
+
+    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-6 card-halo">
+      <span class="eyebrow-label">Failed / Rejected</span>
+      <p class="mt-2 font-mono text-2xl font-medium text-rose-700 tabular-nums">
+        {{ s.failedPaymentsCount }}
+      </p>
+      <p class="mt-1 text-xs text-granite">Across {{ s.billers.length }} active billers</p>
+    </div>
+  </section>
+
+  <!-- Per-Biller Breakdown -->
+  <section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="mb-5 flex items-center justify-between">
+      <div>
+        <span class="eyebrow-label">Per-Biller Breakdown</span>
+        <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">
+          Biller Settlement Summary
+        </h2>
+      </div>
+    </div>
+
+    @if (s.billers.length === 0) {
+      <ll-empty-state
+        icon="file-spreadsheet"
+        title="No payments recorded"
+        description="No payment activity was recorded for this accounting date."
+      />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[700px] text-left text-sm">
+          <thead
+            class="border-b border-dust-taupe/70 text-xs uppercase tracking-wider text-granite"
+          >
+            <tr>
+              <th class="pb-3 pr-4">Biller</th>
+              <th class="pb-3 pr-4 text-right">Attempts</th>
+              <th class="pb-3 pr-4 text-right">Completed</th>
+              <th class="pb-3 pr-4 text-right">Failed</th>
+              <th class="pb-3 pr-4 text-right">Volume</th>
+              <th class="pb-3 pr-4 text-right">Fees</th>
+              <th class="pb-3 text-right">Commissions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-dust-taupe/40">
+            @for (b of s.billers; track b.billerCode) {
+              <tr class="hover:bg-white/60">
+                <td class="py-3.5 pr-4 font-mono font-medium text-ink-black">
+                  {{ b.billerCode }}
+                </td>
+                <td class="py-3.5 pr-4 text-right font-mono tabular-nums">{{ b.totalCount }}</td>
+                <td class="py-3.5 pr-4 text-right font-mono text-emerald-700 tabular-nums">
+                  {{ b.completedCount }}
+                </td>
+                <td class="py-3.5 pr-4 text-right font-mono text-rose-700 tabular-nums">
+                  {{ b.failedCount }}
+                </td>
+                <td class="py-3.5 pr-4 text-right font-mono font-medium tabular-nums">
+                  {{ b.totalVolume | egpCurrency }}
+                </td>
+                <td class="py-3.5 pr-4 text-right font-mono tabular-nums">
+                  {{ b.totalFeesEarned | egpCurrency }}
+                </td>
+                <td class="py-3.5 text-right font-mono tabular-nums">
+                  {{ b.totalAgentCommissionsPaid | egpCurrency }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

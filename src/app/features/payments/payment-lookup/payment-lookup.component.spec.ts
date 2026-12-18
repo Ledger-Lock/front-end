@@ -153,6 +153,11 @@ describe('PaymentLookupComponent', () => {
           provide: PaymentApiService,
           useValue: {
             getPaymentByReference: getPaymentSpy,
+            listPayments: vi
+              .fn()
+              .mockReturnValue(
+                of({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }),
+              ),
             listNotifications: listNotificationsSpy,
             requestRefund: requestRefundSpy,
             approveRefund: approveRefundSpy,
@@ -323,5 +328,36 @@ describe('PaymentLookupComponent', () => {
     expect(approveRefundSpy).toHaveBeenCalledWith('PAY-123', 'Verified duplicate charge');
     expect(rejectRefundSpy).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('REFUNDED');
+  });
+
+  it('filters, paginates, and resets the payment queue', () => {
+    const { fixture } = setup({ user: buildUser({ role: 'SUPPORT' }) });
+
+    fixture.componentInstance['queueFilterForm'].setValue({
+      query: 'LL-1',
+      status: 'REFUND_REQUESTED',
+      billerCode: 'electroco',
+    });
+    fixture.componentInstance['applyQueueFilters']();
+    fixture.componentInstance['goToQueuePage'](1);
+    fixture.componentInstance['resetQueueFilters']();
+    fixture.componentInstance['selectQueuePayment']({
+      id: 'pay-q-1',
+      paymentReference: 'LL-QUEUE-1',
+      payerUserId: 'u-1',
+      initiatedByUserId: 'u-1',
+      billerCode: 'ELECTROCO',
+      serviceCategory: 'ELECTRICITY',
+      customerIdentifier: '12345',
+      billAmount: 100,
+      serviceFee: 2.5,
+      totalAmount: 102.5,
+      status: 'COMPLETED',
+      createdAt: '2026-12-18T10:00:00Z',
+      updatedAt: '2026-12-18T10:00:00Z',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['searchForm'].controls.reference.value).toBe('LL-QUEUE-1');
   });
 });

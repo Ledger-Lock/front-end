@@ -58,3 +58,18 @@ export interface ProvisionAccountRequest {
   role: ProvisionableRole;
   reason: string;
 }
+
+export interface PagedAccountsResponse {
+  items: AccountDetails[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AccountSearchQuery {
+  query?: string;
+  role?: AccountRole | '';
+  page?: number;
+  size?: number;
+}

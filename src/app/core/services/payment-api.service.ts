@@ -6,7 +6,9 @@ import {
   ExecutePaymentRequest,
   InquiryRequest,
   NotificationView,
+  PagedPaymentsResponse,
   PaymentInquiryResponse,
+  PaymentListQuery,
   PaymentView,
   RefundReasonRequest,
 } from '../models';
@@ -16,6 +18,26 @@ export class PaymentApiService {
   private readonly http = inject(HttpClient);
   private readonly paymentsUrl = `${environment.apiBaseUrl}/api/v1/payments`;
   private readonly notificationsUrl = `${environment.apiBaseUrl}/api/v1/notifications`;
+
+  listPayments(query: PaymentListQuery = {}): Observable<PagedPaymentsResponse> {
+    let params = new HttpParams();
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+    if (query.billerCode?.trim()) {
+      params = params.set('billerCode', query.billerCode.trim());
+    }
+    if (query.query?.trim()) {
+      params = params.set('query', query.query.trim());
+    }
+    if (query.page !== undefined) {
+      params = params.set('page', query.page);
+    }
+    if (query.size !== undefined) {
+      params = params.set('size', query.size);
+    }
+    return this.http.get<PagedPaymentsResponse>(this.paymentsUrl, { params });
+  }
 
   inquire(request: InquiryRequest, agentInitiated = false): Observable<PaymentInquiryResponse> {
     const params = new HttpParams().set('agentInitiated', agentInitiated);

@@ -85,3 +85,35 @@ export interface PaymentView {
 export interface RefundReasonRequest {
   reason: string;
 }
+
+export interface PaymentSummary {
+  id: string;
+  paymentReference: string;
+  payerUserId: string;
+  initiatedByUserId: string;
+  billerCode: string;
+  serviceCategory: ServiceCategory;
+  customerIdentifier: string | null;
+  billAmount: number;
+  serviceFee: number;
+  totalAmount: number;
+  status: PaymentStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PagedPaymentsResponse {
+  items: PaymentSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface PaymentListQuery {
+  status?: PaymentStatus | '';
+  billerCode?: string;
+  query?: string;
+  page?: number;
+  size?: number;
+}
