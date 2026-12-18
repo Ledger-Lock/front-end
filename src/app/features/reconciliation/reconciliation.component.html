@@ -1,0 +1,266 @@
+<ll-page-header
+  eyebrow="Settlement"
+  title="Biller Reconciliation"
+  subtitle="Upload nightly biller settlement CSV files and audit payment discrepancies."
+>
+  <button type="button" (click)="openUploadModal()" class="btn-ink-pill min-h-11">
+    <ll-icon name="plus" [size]="16" />
+    <span>Upload CSV</span>
+  </button>
+</ll-page-header>
+
+<!-- Filters -->
+<div
+  class="surface-stadium mb-8 flex flex-col gap-4 border border-dust-taupe/70 bg-lifted-cream p-5 sm:flex-row sm:items-center card-halo"
+>
+  <div class="w-full sm:w-64">
+    <ll-select-field
+      ariaLabel="Filter by biller"
+      [options]="billerFilterOptions()"
+      [value]="billerFilter()"
+      (valueChange)="onBillerFilterChange($event)"
+    />
+  </div>
+  <input
+    aria-label="Filter by settlement date"
+    type="date"
+    [value]="dateFilter()"
+    (change)="onDateFilterChange($event)"
+    class="min-h-11 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+  />
+</div>
+
+@if (error(); as errMsg) {
+  <div
+    role="alert"
+    class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+  >
+    <div>
+      <h2 class="font-semibold">Unable to load reconciliation reports</h2>
+      <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
+    </div>
+    <button type="button" (click)="loadReports()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+      <ll-icon name="refresh" [size]="15" />
+      <span>Retry</span>
+    </button>
+  </div>
+} @else if (loading()) {
+  <div class="space-y-4">
+    @for (item of [1, 2, 3]; track item) {
+      <div class="surface-stadium h-24 animate-pulse bg-lifted-cream p-6 card-halo"></div>
+    }
+  </div>
+} @else if (reports().length === 0) {
+  <ll-empty-state
+    icon="file-spreadsheet"
+    title="No reconciliation reports"
+    description="Upload a biller settlement CSV to run matching and inspect discrepancies."
+  >
+    <button type="button" (click)="openUploadModal()" class="btn-ink-pill min-h-11">
+      Upload Settlement CSV
+    </button>
+  </ll-empty-state>
+} @else {
+  <!-- Report Selector Strip -->
+  <div class="mb-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    @for (rep of reports(); track rep.id) {
+      <button
+        type="button"
+        (click)="selectReport(rep.id)"
+        class="surface-stadium border p-6 text-left transition-all card-halo"
+        [class.border-ink-black]="selectedReport()?.id === rep.id"
+        [class.bg-white]="selectedReport()?.id === rep.id"
+        [class.border-dust-taupe/70]="selectedReport()?.id !== rep.id"
+        [class.bg-lifted-cream]="selectedReport()?.id !== rep.id"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-xs font-semibold text-ink-black">{{ rep.billerCode }}</span>
+          <ll-status-badge
+            [status]="rep.discrepancyCount === 0 ? 'COMPLETED' : 'FAILED'"
+            [label]="rep.discrepancyCount === 0 ? 'MATCHED' : rep.discrepancyCount + ' ISSUES'"
+          />
+        </div>
+        <div class="mt-2 text-lg font-medium text-ink-black">{{ rep.settlementDate }}</div>
+        <div class="mt-1 text-xs text-granite tabular-nums">
+          {{ rep.matchedCount }}/{{ rep.totalBillerRecords }} matched ·
+          {{ rep.createdAt | date: 'short' }}
+        </div>
+      </button>
+    }
+  </div>
+
+  @if (selectedReport(); as active) {
+    <section
+      class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
+    >
+      <div class="border-b border-dust-taupe/60 px-6 py-5">
+        <h2 class="text-xl font-medium tracking-[-0.01em] text-ink-black">
+          Discrepancies · {{ active.billerCode }} ({{ active.settlementDate }})
+        </h2>
+      </div>
+
+      @if (active.discrepancies.length === 0) {
+        <div class="p-8 text-sm text-granite">
+          All {{ active.totalBillerRecords }} settlement records matched cleanly.
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[740px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/60 bg-canvas-cream/70 text-xs uppercase text-granite"
+            >
+              <tr>
+                <th class="px-6 py-4 font-semibold">Reference</th>
+                <th class="px-6 py-4 font-semibold">Type</th>
+                <th class="px-6 py-4 font-semibold">Ledger Lock</th>
+                <th class="px-6 py-4 font-semibold">Biller CSV</th>
+                <th class="px-6 py-4 font-semibold">Detail</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/50">
+              @for (d of active.discrepancies; track d.paymentReference + d.type) {
+                <tr>
+                  <td class="px-6 py-4 font-mono text-xs whitespace-nowrap">
+                    <a
+                      routerLink="/payments/lookup"
+                      [queryParams]="{ ref: d.paymentReference }"
+                      class="text-ledger-emerald-dark hover:underline"
+                    >
+                      {{ d.paymentReference }}
+                    </a>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <ll-status-badge [status]="d.type" />
+                  </td>
+                  <td class="px-6 py-4 text-xs tabular-nums">
+                    <div>
+                      {{ d.ledgerLockAmount !== null ? (d.ledgerLockAmount | egpCurrency) : '—' }}
+                    </div>
+                    <div class="text-granite">{{ d.ledgerLockStatus ?? '—' }}</div>
+                  </td>
+                  <td class="px-6 py-4 text-xs tabular-nums">
+                    <div>
+                      {{ d.billerAmount !== null ? (d.billerAmount | egpCurrency) : '—' }}
+                    </div>
+                    <div class="text-granite">{{ d.billerStatus ?? '—' }}</div>
+                  </td>
+                  <td class="px-6 py-4 text-xs text-ink-black">{{ d.detail }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}
+
+<!-- URL-Driven Upload Settlement CSV Modal (?modal=upload) -->
+@if (isUploadModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      aria-label="Close upload dialog"
+      (click)="closeUploadModal()"
+      [disabled]="uploading()"
+      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
+    ></button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-csv-title"
+      class="surface-stadium relative z-10 w-full max-w-xl border border-dust-taupe bg-lifted-cream p-7 card-halo"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="eyebrow-label">Settlement Ingestion</span>
+          <h2
+            id="upload-csv-title"
+            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
+          >
+            Upload settlement CSV
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeUploadModal()"
+          [disabled]="uploading()"
+          aria-label="Close upload dialog"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream disabled:opacity-50"
+        >
+          <ll-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      @if (uploadError(); as uErr) {
+        <div
+          role="alert"
+          class="mt-4 rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+        >
+          {{ uErr }}
+        </div>
+      }
+
+      <form [formGroup]="uploadForm" (ngSubmit)="submitUpload()" class="mt-6 space-y-5">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <span class="block text-sm font-medium text-ink-black">Biller</span>
+            <div class="mt-2">
+              <ll-select-field
+                ariaLabel="Select biller"
+                formControlName="billerCode"
+                [options]="billerSelectOptions()"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="settlement-date" class="block text-sm font-medium text-ink-black">
+              Settlement date
+            </label>
+            <input
+              id="settlement-date"
+              type="date"
+              formControlName="settlementDate"
+              class="mt-2 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="csv-content" class="block text-sm font-medium text-ink-black">
+            CSV content
+          </label>
+          <textarea
+            id="csv-content"
+            rows="6"
+            formControlName="csvContent"
+            placeholder="paymentReference,amount,status&#10;PAY-20261218-001,120.50,COMPLETED"
+            class="mt-2 w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-3 font-mono text-xs text-ink-black focus:border-ink-black focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closeUploadModal()"
+            [disabled]="uploading()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="uploadForm.invalid || uploading()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            @if (uploading()) {
+              <span>Uploading...</span>
+            } @else {
+              <span>Run Reconciliation</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

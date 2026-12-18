@@ -2,12 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AccountProfile, ReasonRequest } from '../models';
+import { AccountDetails, AccountProfile, ProvisionAccountRequest, ReasonRequest } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminAccountsApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/admin/accounts`;
+
+  provisionAccount(request: ProvisionAccountRequest): Observable<AccountDetails> {
+    return this.http.post<AccountDetails>(this.baseUrl, request);
+  }
 
   upgradeVerification(userId: string, reason: string): Observable<AccountProfile> {
     const body: ReasonRequest = { reason };

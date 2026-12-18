@@ -1,6 +1,6 @@
 # Ledger Lock Front-End
 
-Angular 22 + Tailwind CSS v4 Single Page Application for the Ledger Lock digital wallet and utility bill-payment platform.
+Angular 22 + Tailwind CSS v4 Single Page Application for the Ledger Lock utility bill-payment and settlement platform.
 
 ## Tech Stack
 

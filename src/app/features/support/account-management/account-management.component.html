@@ -1,0 +1,430 @@
+<ll-page-header
+  eyebrow="Operations"
+  title="Account Management"
+  subtitle="Inspect customer wallets, ledger activity, and execute audited lifecycle transitions."
+>
+  @if (isAdmin()) {
+    <button type="button" (click)="openProvisionModal()" class="btn-ink-pill min-h-11">
+      <ll-icon name="plus" [size]="16" />
+      <span>Provision Account</span>
+    </button>
+  }
+</ll-page-header>
+
+<!-- User UUID Lookup -->
+<form
+  [formGroup]="lookupForm"
+  (ngSubmit)="inspectAccount()"
+  class="surface-stadium mb-8 flex flex-col gap-3 border border-dust-taupe/70 bg-lifted-cream p-5 sm:flex-row sm:items-center card-halo"
+>
+  <input
+    aria-label="Account user UUID"
+    type="text"
+    formControlName="userId"
+    placeholder="Enter customer or agent UUID (e.g. 11111111-1111-1111-1111-111111111111)"
+    class="w-full flex-1 rounded-[24px] border border-dust-taupe bg-white px-4 py-3 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
+  />
+  <button
+    type="submit"
+    [disabled]="lookupForm.invalid || loading()"
+    class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <ll-icon name="search" [size]="16" />
+    <span>Inspect</span>
+  </button>
+</form>
+
+@if (error(); as errMsg) {
+  <div
+    role="alert"
+    class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+  >
+    <div>
+      <h2 class="font-semibold">Unable to inspect account</h2>
+      <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
+    </div>
+    <button type="button" (click)="retry()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+      <ll-icon name="refresh" [size]="15" />
+      <span>Retry</span>
+    </button>
+  </div>
+} @else if (loading()) {
+  <div class="space-y-6">
+    <div class="surface-stadium h-44 animate-pulse bg-lifted-cream p-8 card-halo"></div>
+    <div class="surface-stadium h-56 animate-pulse bg-lifted-cream p-8 card-halo"></div>
+  </div>
+} @else if (wallet(); as w) {
+  <!-- Account Overview & Lifecycle Controls -->
+  <section class="surface-stadium mb-8 border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <div>
+        <span class="eyebrow-label">Target Account</span>
+        <h2 class="mt-2 font-mono text-lg font-medium text-ink-black sm:text-xl">
+          {{ inspectedUserId() }}
+        </h2>
+        @if (updatedProfile(); as prof) {
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <ll-status-badge [status]="prof.role" />
+            <ll-status-badge [status]="prof.verificationLevel" />
+            <ll-status-badge [status]="prof.active ? 'ACTIVE' : 'INACTIVE'" />
+            @if (prof.manuallyBlocked) {
+              <ll-status-badge status="BLOCKED" />
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap gap-2.5">
+        <button
+          type="button"
+          (click)="openAction('upgrade')"
+          class="btn-ink-pill min-h-10 px-4 text-xs"
+        >
+          Upgrade to VERIFIED
+        </button>
+        <button
+          type="button"
+          (click)="openAction('activate')"
+          class="btn-outlined-pill min-h-10 px-4 text-xs"
+        >
+          Activate
+        </button>
+        <button
+          type="button"
+          (click)="openAction('deactivate')"
+          class="btn-outlined-pill min-h-10 px-4 text-xs"
+        >
+          Deactivate
+        </button>
+        @if (isSupport()) {
+          <button
+            type="button"
+            (click)="openAction('block')"
+            class="btn-outlined-pill min-h-10 border-rose-700 px-4 text-xs text-rose-700"
+          >
+            Block Account
+          </button>
+          <button
+            type="button"
+            (click)="openAction('unblock')"
+            class="btn-outlined-pill min-h-10 px-4 text-xs"
+          >
+            Unblock Account
+          </button>
+        }
+      </div>
+    </div>
+
+    <dl class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-3">
+      <div>
+        <dt class="text-xs text-granite">Wallet ID</dt>
+        <dd class="mt-1 truncate font-mono text-sm text-ink-black">{{ w.walletId }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-granite">Available Balance</dt>
+        <dd class="mt-1 text-xl font-medium text-ink-black tabular-nums">
+          {{ w.availableBalance | egpCurrency }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs text-granite">Held Balance</dt>
+        <dd class="mt-1 text-xl font-medium text-ink-black tabular-nums">
+          {{ w.heldBalance | egpCurrency }}
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Recent Ledger Entries -->
+  <section>
+    <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink-black">Recent Wallet Ledger</h2>
+    @if ((transactions()?.items?.length ?? 0) === 0) {
+      <ll-empty-state
+        icon="receipt"
+        title="No ledger entries"
+        description="This wallet has no recorded ledger movements yet."
+      />
+    } @else {
+      <div
+        class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[680px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/60 bg-canvas-cream/70 text-xs uppercase text-granite"
+            >
+              <tr>
+                <th class="px-6 py-4 font-semibold">Type</th>
+                <th class="px-6 py-4 font-semibold">Reference &amp; Reason</th>
+                <th class="px-6 py-4 font-semibold">Amount</th>
+                <th class="px-6 py-4 font-semibold">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/50">
+              @for (entry of transactions()?.items ?? []; track entry.id) {
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <ll-status-badge [status]="entry.type" />
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="font-medium text-ink-black">{{ entry.reason }}</div>
+                    <a
+                      routerLink="/payments/lookup"
+                      [queryParams]="{ ref: entry.paymentReference }"
+                      class="mt-0.5 inline-block font-mono text-xs text-ledger-emerald-dark hover:underline"
+                    >
+                      {{ entry.paymentReference }}
+                    </a>
+                  </td>
+                  <td class="px-6 py-4 font-medium text-ink-black tabular-nums whitespace-nowrap">
+                    {{ entry.amount | egpCurrency }}
+                  </td>
+                  <td class="px-6 py-4 text-xs text-granite whitespace-nowrap">
+                    {{ entry.createdAt | date: 'medium' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </section>
+} @else {
+  <ll-empty-state
+    icon="users"
+    title="Inspect an account"
+    description="Enter a user UUID above to view wallet balances, ledger entries, and execute support or admin lifecycle actions."
+  />
+}
+
+<ll-confirm-reason-dialog
+  [open]="activeAction() !== null"
+  [title]="dialogMeta()?.title ?? ''"
+  [description]="dialogMeta()?.description ?? ''"
+  [confirmLabel]="dialogMeta()?.confirmLabel ?? 'Confirm'"
+  [destructive]="dialogMeta()?.destructive ?? false"
+  [submitting]="actionSubmitting()"
+  (confirmed)="submitLifecycleAction($event)"
+  (cancelled)="closeModal()"
+/>
+
+@if (isProvisionModalOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      aria-label="Close provision account dialog"
+      (click)="closeModal()"
+      [disabled]="provisionSubmitting()"
+      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
+    ></button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="provision-account-title"
+      class="surface-stadium relative z-10 max-h-[90svh] w-full max-w-lg overflow-y-auto border border-dust-taupe bg-lifted-cream p-7 card-halo"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="eyebrow-label">Admin Provisioning</span>
+          <h2
+            id="provision-account-title"
+            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
+          >
+            Provision staff account
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeModal()"
+          [disabled]="provisionSubmitting()"
+          aria-label="Close dialog"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream disabled:opacity-50"
+        >
+          <ll-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      @if (provisionError(); as pErr) {
+        <div
+          role="alert"
+          class="mt-4 rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+        >
+          {{ pErr }}
+        </div>
+      }
+
+      <form
+        [formGroup]="provisionForm"
+        (ngSubmit)="submitProvisionAccount()"
+        class="mt-6 space-y-4"
+      >
+        <div>
+          <span class="block text-sm font-medium text-ink-black">Assigned role</span>
+          <div class="mt-1.5">
+            <ll-select-field
+              ariaLabel="Select staff role"
+              formControlName="role"
+              [options]="roleOptions"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="prov-first-name" class="block text-sm font-medium text-ink-black">
+              First name
+            </label>
+            <input
+              id="prov-first-name"
+              type="text"
+              formControlName="firstName"
+              placeholder="First name"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="prov-last-name" class="block text-sm font-medium text-ink-black">
+              Last name
+            </label>
+            <input
+              id="prov-last-name"
+              type="text"
+              formControlName="lastName"
+              placeholder="Last name"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="prov-email" class="block text-sm font-medium text-ink-black">
+              Email address
+            </label>
+            <input
+              id="prov-email"
+              type="email"
+              formControlName="email"
+              placeholder="Enter email"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="prov-phone" class="block text-sm font-medium text-ink-black">
+              Phone number
+            </label>
+            <input
+              id="prov-phone"
+              type="tel"
+              formControlName="phoneNumber"
+              placeholder="+20 100 000 0000"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="prov-password" class="block text-sm font-medium text-ink-black">
+            Initial password
+          </label>
+          <div class="relative mt-1.5">
+            <input
+              id="prov-password"
+              [type]="showProvisionPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Create a strong password"
+              class="w-full rounded-[24px] border border-dust-taupe bg-white py-2.5 pl-4 pr-11 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="toggleProvisionPassword()"
+              [attr.aria-label]="showProvisionPassword() ? 'Hide password' : 'Show password'"
+              class="absolute top-1/2 right-3 -translate-y-1/2 text-granite hover:text-ink-black"
+            >
+              <ll-icon [name]="showProvisionPassword() ? 'eye-off' : 'eye'" [size]="16" />
+            </button>
+          </div>
+
+          <ul
+            aria-label="Password requirements"
+            class="mt-2.5 grid gap-1.5 rounded-[16px] bg-canvas-cream/70 px-4 py-3 text-xs sm:grid-cols-2"
+          >
+            @for (check of passwordChecks(); track check.key) {
+              <li
+                class="flex items-center gap-2"
+                [class.text-ledger-emerald-dark]="check.met"
+                [class.text-granite]="!check.met"
+              >
+                <ll-icon [name]="check.met ? 'check' : 'x'" [size]="13" />
+                <span>{{ check.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div>
+          <label for="prov-confirm-password" class="block text-sm font-medium text-ink-black">
+            Confirm password
+          </label>
+          <div class="relative mt-1.5">
+            <input
+              id="prov-confirm-password"
+              [type]="showProvisionConfirmPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="Re-enter password"
+              class="w-full rounded-[24px] border border-dust-taupe bg-white py-2.5 pl-4 pr-11 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="toggleProvisionConfirmPassword()"
+              [attr.aria-label]="
+                showProvisionConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'
+              "
+              class="absolute top-1/2 right-3 -translate-y-1/2 text-granite hover:text-ink-black"
+            >
+              <ll-icon [name]="showProvisionConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
+            </button>
+          </div>
+          @if (
+            provisionForm.controls.confirmPassword.touched &&
+            provisionForm.hasError('passwordMismatch')
+          ) {
+            <p class="mt-1.5 text-xs text-rose-700">Passwords do not match.</p>
+          }
+        </div>
+
+        <div>
+          <label for="prov-reason" class="block text-sm font-medium text-ink-black">
+            Audit reason
+          </label>
+          <textarea
+            id="prov-reason"
+            rows="2"
+            formControlName="reason"
+            placeholder="Reason recorded in immutable audit logs"
+            class="mt-1.5 w-full rounded-[18px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closeModal()"
+            [disabled]="provisionSubmitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="provisionForm.invalid || provisionSubmitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ provisionSubmitting() ? 'Provisioning...' : 'Provision Account' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

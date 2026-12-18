@@ -54,40 +54,25 @@ export const routes: Routes = [
       {
         path: 'support/accounts',
         canActivate: [roleGuard('SUPPORT', 'ADMIN')],
-        data: {
-          eyebrow: 'Operations',
-          title: 'Account Management',
-          subtitle: 'Manage customer verification, activation, and support compliance blocks.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
+          import('./features/support/account-management/account-management.component').then(
+            (m) => m.AccountManagementComponent,
           ),
       },
       {
         path: 'reconciliation',
         canActivate: [roleGuard('SUPPORT', 'ADMIN')],
-        data: {
-          eyebrow: 'Settlement',
-          title: 'Biller Reconciliation',
-          subtitle: 'Upload nightly settlement CSVs and inspect discrepancy reports.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
+          import('./features/reconciliation/reconciliation.component').then(
+            (m) => m.ReconciliationComponent,
           ),
       },
       {
         path: 'admin/billers',
         canActivate: [roleGuard('ADMIN')],
-        data: {
-          eyebrow: 'Administration',
-          title: 'Biller Catalog',
-          subtitle: 'Manage active billers, protocols, services, and dynamic field schemas.',
-        },
         loadComponent: () =>
-          import('./shared/components/section-placeholder/section-placeholder.component').then(
-            (m) => m.SectionPlaceholderComponent,
+          import('./features/admin/biller-catalog/biller-catalog.component').then(
+            (m) => m.BillerCatalogComponent,
           ),
       },
     ],

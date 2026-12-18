@@ -1,0 +1,33 @@
+<div
+  aria-live="polite"
+  class="pointer-events-none fixed top-5 right-4 left-4 z-50 flex flex-col gap-3 sm:right-5 sm:left-auto sm:w-full sm:max-w-sm"
+>
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div
+      (pointerdown)="onPointerDown(toast.id, $event)"
+      (pointermove)="onPointerMove(toast.id, $event)"
+      (pointerup)="onPointerUp(toast.id)"
+      (pointercancel)="resetDrag()"
+      [style.transform]="toastTransform(toast.id)"
+      [style.opacity]="toastOpacity(toast.id)"
+      class="pointer-events-auto flex touch-pan-y select-none items-start gap-3 rounded-[20px] border bg-lifted-cream p-4 text-ink-black transition-[transform,opacity] duration-150 card-halo"
+      [class]="toneBorder(toast.tone)"
+    >
+      <ll-icon [name]="toneIcon(toast.tone)" [size]="18" class="mt-0.5 text-ink-black" />
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-medium text-ink-black">{{ toast.title }}</div>
+        @if (toast.message) {
+          <p class="mt-0.5 text-xs text-granite">{{ toast.message }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        (click)="toastService.dismiss(toast.id)"
+        aria-label="Dismiss notification"
+        class="rounded-full p-1 text-slate-gray transition-colors hover:bg-canvas-cream hover:text-ink-black"
+      >
+        <ll-icon name="x" [size]="14" />
+      </button>
+    </div>
+  }
+</div>

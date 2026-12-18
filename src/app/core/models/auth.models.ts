@@ -47,3 +47,14 @@ export interface AccountDetails extends AccountProfile {
 export interface ReasonRequest {
   reason: string;
 }
+
+export type ProvisionableRole = 'AGENT' | 'SUPPORT' | 'ADMIN';
+
+export interface ProvisionAccountRequest {
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+  role: ProvisionableRole;
+  reason: string;
+}

@@ -1,0 +1,8 @@
+<ll-page-header [eyebrow]="meta().eyebrow" [title]="meta().title" [subtitle]="meta().subtitle" />
+<ll-empty-state
+  icon="clock"
+  [title]="meta().title + ' is scheduled next'"
+  description="This feature module will be added in the next Phase 4 PR."
+>
+  <a routerLink="/dashboard" class="btn-ink-pill min-h-11">Back to Dashboard</a>
+</ll-empty-state>
