@@ -67,7 +67,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
 ];
 
 @Component({
-  selector: 'app-shell',
+  selector: 'll-shell',
   standalone: true,
   imports: [
     RouterOutlet,
@@ -92,10 +92,10 @@ const ALL_NAV_ITEMS: NavItem[] = [
               aria-label="Toggle navigation menu"
               class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-dust-taupe text-ink-black transition-colors hover:bg-canvas-cream lg:hidden"
             >
-              <app-icon [name]="mobileNavOpen() ? 'x' : 'menu'" [size]="18" />
+              <ll-icon [name]="mobileNavOpen() ? 'x' : 'menu'" [size]="18" />
             </button>
             <a routerLink="/dashboard" aria-label="Ledger Lock dashboard" class="flex items-center">
-              <app-brand-logo />
+              <ll-brand-logo />
             </a>
           </div>
 
@@ -117,9 +117,9 @@ const ALL_NAV_ITEMS: NavItem[] = [
                 <span class="max-w-36 truncate text-sm font-medium text-ink-black">
                   {{ current.fullName }}
                 </span>
-                <app-status-badge [status]="current.role" />
+                <ll-status-badge [status]="current.role" />
                 @if (current.role === 'CUSTOMER' || current.role === 'AGENT') {
-                  <app-status-badge [status]="current.verificationLevel" />
+                  <ll-status-badge [status]="current.verificationLevel" />
                 }
               </div>
             }
@@ -129,7 +129,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
               class="btn-outlined-pill min-h-11 px-4 text-sm"
               aria-label="Sign out"
             >
-              <app-icon name="log-out" [size]="16" />
+              <ll-icon name="log-out" [size]="16" />
               <span class="hidden sm:inline">Sign out</span>
             </button>
           </div>
@@ -150,7 +150,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
                   routerLinkActive="bg-canvas-cream font-semibold text-ledger-emerald-dark"
                   class="flex min-h-11 items-center gap-3 rounded-[20px] px-4 py-2.5 text-sm font-medium text-ink-black transition-colors hover:bg-canvas-cream"
                 >
-                  <app-icon [name]="item.icon" [size]="18" />
+                  <ll-icon [name]="item.icon" [size]="18" />
                   <span>{{ item.label }}</span>
                 </a>
               }
@@ -165,7 +165,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
             role="alert"
             class="flex items-start gap-3 rounded-[24px] border border-rose-300 bg-rose-50 px-5 py-4 text-rose-950"
           >
-            <app-icon name="alert" [size]="20" class="mt-0.5 text-rose-700" />
+            <ll-icon name="alert" [size]="20" class="mt-0.5 text-rose-700" />
             <div class="text-sm">
               <div class="font-semibold">Account Temporarily Restricted</div>
               <p class="mt-0.5 text-rose-900">

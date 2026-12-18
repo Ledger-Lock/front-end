@@ -3,6 +3,7 @@
 ## 1. Tech Stack & Conventions
 
 - **Language & Framework:** TypeScript (strict) + Angular 22 (standalone components, signals, functional route guards, functional HTTP interceptors).
+- **Selector Prefix:** Use `ll` (`ll-*` kebab-case for components, `ll*` camelCase for directives), enforced by `angular.json` and `eslint.config.mjs`.
 - **Styling & Design System:** Tailwind CSS v4 + SCSS. Follow `DESIGN.md` at the repository root for color, type, spacing, shapes, and components, using Ledger Lock Emerald (`#14B87A`), Deep Emerald (`#0F9664`), and Ledger Pine (`#0E2A2B`) in place of the orange accents. Use tokens from `src/design-tokens.css` (Tailwind classes or CSS variables); never hard-code hex, px, or font values. `Sofia Sans` is the project substitute for `MarkForMC`, paired with `JetBrains Mono` for tabular financial numerals and references.
 - **Deployment & Hosting:** Vercel SPA (`vercel.json` with `dist/front-end/browser` output and SPA fallback rewrite). Do not introduce Dockerfiles or container infrastructure in `front-end`.
 - **API Connectivity:** Local development uses `proxy.conf.json` (`/api` and `/mock` -> `http://localhost:8080`). Production uses `src/environments/environment.prod.ts` (`https://ledger-lock-api.eyadsharkawy.tech`) with CORS configured on the backend.
@@ -35,6 +36,7 @@
 - **Copy-to-Clipboard for Financial IDs:** Provide one-click copy actions with toast confirmation for `paymentReference`, `idempotencyKey`, and `userId` UUIDs.
 - **Global Top Loading Bar & Local Loading States:** Keep `TopLoadingBarComponent` mounted in `App` (driven by `LoadingBarService`, `loadingBarInterceptor`, and Angular `Router` navigation events) while preserving local loading states (skeleton loaders, inline spinners, and disabled submit buttons) on every form, card, and data view.
 - **Below-the-Fold Footer & Full-Viewport Sections:** Keep the shell `<main>` container at full viewport minimum height (`min-h-svh`) and full-bleed hero/page sections sized to the viewport (`100svh`) so the footer never appears above the fold on initial load and is revealed only on scroll.
+- **Custom Themed Select Dropdowns:** Never use raw native `<select>` / `<option>` dropdowns. Always use the shared `<ll-select-field>` (`SelectFieldComponent`) so triggers, chevrons, floating `Lifted Cream` listboxes, and active/hover option states match the Ledger Lock design system.
 - **Brand Naming:** Always write `Ledger Lock` (two words) in UI copy, titles, metadata, and docs; reserve `ledger-lock` for URLs/keys and `ledgerLock*`/`MISSING_IN_LEDGERLOCK` strictly for backend API fields/enums.
 
 ## 5. TDD, Code Quality & Course Compliance

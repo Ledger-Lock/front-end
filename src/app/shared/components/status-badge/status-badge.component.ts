@@ -46,7 +46,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 };
 
 @Component({
-  selector: 'app-status-badge',
+  selector: 'll-status-badge',
   standalone: true,
   template: `
     <span

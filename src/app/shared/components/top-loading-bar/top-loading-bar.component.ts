@@ -10,7 +10,7 @@ import {
 import { LoadingBarService } from '../../../core/services/loading-bar.service';
 
 @Component({
-  selector: 'app-top-loading-bar',
+  selector: 'll-top-loading-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
