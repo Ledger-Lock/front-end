@@ -150,7 +150,7 @@ function parsePaymentRejection(status: number, body: Record<string, unknown>): A
 
   const errorCode = nonEmptyString(rejection.rejectionCode);
   const lastHistoryReason = Array.isArray(rejection.stateHistory)
-    ? nonEmptyString(rejection.stateHistory[rejection.stateHistory.length - 1]?.reason)
+    ? nonEmptyString(rejection.stateHistory.at(-1)?.reason)
     : undefined;
   const rawMessage = nonEmptyString(rejection.rejectionMessage) ?? lastHistoryReason;
   const message = humanizeMessage(status, rawMessage, errorCode);

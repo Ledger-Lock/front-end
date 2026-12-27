@@ -285,5 +285,13 @@ describe('BillerCatalogComponent', () => {
     clearBtn?.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('ElectroCo');
+
+    fixture.componentInstance['setStatusFilter']('inactive');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No matching billers');
+
+    fixture.componentInstance['setStatusFilter']('active');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('ElectroCo');
   });
 });

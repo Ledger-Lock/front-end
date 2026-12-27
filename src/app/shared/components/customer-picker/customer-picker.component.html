@@ -45,41 +45,40 @@
     </div>
 
     @if (dropdownOpen() && searchTerm().trim().length >= 2) {
-      <div
-        role="listbox"
+      <ul
         aria-label="Matching customers"
-        class="card-halo absolute left-0 z-40 mt-2 max-h-60 w-full overflow-y-auto rounded-[20px] border border-dust-taupe bg-lifted-cream p-1.5"
+        class="card-halo absolute left-0 z-40 mt-2 max-h-60 w-full list-none overflow-y-auto rounded-[20px] border border-dust-taupe bg-lifted-cream p-1.5"
       >
         @if (searching()) {
-          <div class="px-3.5 py-2.5 text-xs text-granite">Searching customers...</div>
+          <li class="px-3.5 py-2.5 text-xs text-granite">Searching customers...</li>
         } @else if (searchError(); as sErr) {
-          <div class="px-3.5 py-2.5 text-xs text-rose-700">{{ sErr }}</div>
+          <li class="px-3.5 py-2.5 text-xs text-rose-700">{{ sErr }}</li>
         } @else if (results().length === 0) {
-          <div class="px-3.5 py-2.5 text-xs text-granite">
+          <li class="px-3.5 py-2.5 text-xs text-granite">
             No customer accounts matched "{{ searchTerm().trim() }}".
-          </div>
+          </li>
         } @else {
           @for (cust of results(); track cust.id) {
-            <button
-              type="button"
-              role="option"
-              aria-selected="false"
-              (click)="selectCustomer(cust)"
-              class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-canvas-cream"
-            >
-              <div class="min-w-0">
-                <div class="truncate font-medium text-ink-black">{{ cust.fullName }}</div>
-                <div class="mt-0.5 truncate text-xs text-granite">
-                  <span class="font-mono">{{ cust.phoneNumber }}</span>
-                  <span class="mx-1.5">·</span>
-                  <span>{{ cust.email }}</span>
+            <li>
+              <button
+                type="button"
+                (click)="selectCustomer(cust)"
+                class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-canvas-cream"
+              >
+                <div class="min-w-0">
+                  <div class="truncate font-medium text-ink-black">{{ cust.fullName }}</div>
+                  <div class="mt-0.5 truncate text-xs text-granite">
+                    <span class="font-mono">{{ cust.phoneNumber }}</span>
+                    <span class="mx-1.5">·</span>
+                    <span>{{ cust.email }}</span>
+                  </div>
                 </div>
-              </div>
-              <ll-status-badge [status]="cust.verificationLevel" />
-            </button>
+                <ll-status-badge [status]="cust.verificationLevel" />
+              </button>
+            </li>
           }
         }
-      </div>
+      </ul>
     }
   }
 </div>

@@ -171,7 +171,7 @@ export class PaymentLookupComponent implements OnInit {
     if (p.rejectionMessage) {
       return p.rejectionMessage;
     }
-    const last = p.stateHistory[p.stateHistory.length - 1];
+    const last = p.stateHistory.at(-1);
     return last?.reason ?? 'Payment could not be completed.';
   });
 

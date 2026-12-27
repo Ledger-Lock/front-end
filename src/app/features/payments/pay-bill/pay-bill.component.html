@@ -62,7 +62,8 @@
         Enter biller &amp; account details
       </h2>
 
-      <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+      <fieldset class="m-0 mt-5 flex flex-wrap gap-2 border-0 p-0">
+        <legend class="sr-only">Filter by category</legend>
         @for (pill of categoryPills; track pill.value) {
           <button
             type="button"
@@ -78,7 +79,7 @@
             {{ pill.label }}
           </button>
         }
-      </div>
+      </fieldset>
 
       <div class="mt-5 grid gap-5 sm:grid-cols-2">
         <div>
@@ -234,9 +235,8 @@
           }
 
           @if (shortfallAmount(); as shortfall) {
-            <div
-              role="status"
-              class="rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            <output
+              class="block rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
             >
               <div class="font-medium">Insufficient available balance</div>
               <p class="mt-1 text-xs text-amber-900">
@@ -251,7 +251,7 @@
                 <ll-icon name="plus" [size]="14" />
                 <span>Top Up EGP {{ shortfall }}</span>
               </a>
-            </div>
+            </output>
           }
 
           @if (payError(); as pErr) {

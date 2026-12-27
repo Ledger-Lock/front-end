@@ -390,7 +390,9 @@ describe('WalletComponent', () => {
     vi.advanceTimersByTime(300);
     fixture.detectChanges();
 
-    const optionBtn = dialog.querySelector('button[role="option"]') as HTMLButtonElement;
+    const optionBtn = dialog.querySelector(
+      'ul[aria-label="Matching customers"] button',
+    ) as HTMLButtonElement;
     expect(optionBtn).toBeTruthy();
     optionBtn.click();
     fixture.detectChanges();
@@ -454,5 +456,37 @@ describe('WalletComponent', () => {
     expect(dialog).toBeTruthy();
     const amountInput = dialog.querySelector('input[formControlName="amount"]') as HTMLInputElement;
     expect(amountInput.value).toBe('155.5');
+  });
+
+  it('debounces live ledger search and clears active filters', () => {
+    vi.useFakeTimers();
+    const { fixture, getMyTransactionsSpy } = setup();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Search ledger by reference or reason"]',
+    ) as HTMLInputElement;
+    searchInput.value = 'refund';
+    searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(350);
+    fixture.detectChanges();
+
+    expect(getMyTransactionsSpy).toHaveBeenLastCalledWith({
+      page: 0,
+      size: 10,
+      type: '',
+      query: 'refund',
+      sort: 'desc',
+    });
+
+    fixture.componentInstance['clearFilters']();
+    fixture.detectChanges();
+    expect(getMyTransactionsSpy).toHaveBeenLastCalledWith({
+      page: 0,
+      size: 10,
+      type: '',
+      sort: 'desc',
+    });
+
+    vi.useRealTimers();
   });
 });

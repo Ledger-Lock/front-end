@@ -437,23 +437,22 @@
             </thead>
             <tbody class="divide-y divide-dust-taupe/40">
               @for (item of q.items; track item.id) {
-                <tr
-                  (click)="selectQueuePayment(item)"
-                  class="cursor-pointer transition-colors hover:bg-white/70"
-                >
+                <tr class="transition-colors hover:bg-white/70">
                   <td class="py-3.5 pr-4">
                     <div
                       class="flex items-center gap-1.5 font-mono text-xs font-medium text-ink-black"
                     >
-                      <span [title]="item.paymentReference">{{
-                        item.paymentReference | shortId
-                      }}</span>
                       <button
                         type="button"
-                        (click)="
-                          copyText(item.paymentReference, 'Payment reference');
-                          $event.stopPropagation()
-                        "
+                        (click)="selectQueuePayment(item)"
+                        [title]="item.paymentReference"
+                        class="text-left hover:text-ledger-emerald-dark hover:underline"
+                      >
+                        {{ item.paymentReference | shortId }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="copyText(item.paymentReference, 'Payment reference')"
                         aria-label="Copy payment reference"
                         class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite hover:bg-canvas-cream hover:text-ink-black"
                       >

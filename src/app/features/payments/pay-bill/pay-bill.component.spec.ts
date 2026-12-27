@@ -450,4 +450,39 @@ describe('PayBillComponent', () => {
     ).find((b) => b.textContent?.includes('Pay Now')) as HTMLButtonElement;
     expect(payBtn.disabled).toBe(true);
   });
+
+  it('filters billers by category pill and handles 200 REJECTED payment replay', () => {
+    const { fixture } = setup({
+      availableBalance: 500,
+      executePayment: () =>
+        of({
+          ...buildPaymentView(),
+          status: 'REJECTED',
+          rejectionCode: 'DAILY_LIMIT_EXCEEDED',
+          rejectionMessage: 'Daily limit reached',
+        }),
+    });
+
+    fixture.componentInstance['selectCategoryFilter']('ELECTRICITY');
+    fixture.detectChanges();
+    expect(fixture.componentInstance['filteredBillers']().length).toBe(1);
+
+    const meterInput = fixture.nativeElement.querySelector(
+      '#field-meterNumber',
+    ) as HTMLInputElement;
+    meterInput.value = '12345678';
+    meterInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const payBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Pay Now')) as HTMLButtonElement;
+    payBtn.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Daily limit reached');
+  });
 });

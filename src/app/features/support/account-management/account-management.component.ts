@@ -200,23 +200,23 @@ export class AccountManagementComponent implements OnInit {
   );
   protected readonly canUpgrade = computed(() => {
     const prof = this.displayProfile();
-    return !prof || prof.verificationLevel !== 'VERIFIED';
+    return prof?.verificationLevel !== 'VERIFIED';
   });
   protected readonly canActivate = computed(() => {
     const prof = this.displayProfile();
-    return !prof || !prof.active;
+    return !prof?.active;
   });
   protected readonly canDeactivate = computed(() => {
     const prof = this.displayProfile();
-    return !prof || prof.active;
+    return prof?.active ?? true;
   });
   protected readonly canBlock = computed(() => {
     const prof = this.displayProfile();
-    return this.isSupport() && (!prof || !prof.manuallyBlocked);
+    return this.isSupport() && !prof?.manuallyBlocked;
   });
   protected readonly canUnblock = computed(() => {
     const prof = this.displayProfile();
-    return this.isSupport() && (!prof || prof.manuallyBlocked);
+    return this.isSupport() && (prof?.manuallyBlocked ?? true);
   });
 
   protected readonly activeAction = signal<LifecycleAction | null>(null);

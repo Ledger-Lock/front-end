@@ -383,4 +383,27 @@ describe('AccountManagementComponent', () => {
     expect(fixture.componentInstance['inspectedUserId']()).toBe('');
     expect(fixture.nativeElement.textContent).toContain('Search Accounts');
   });
+
+  it('debounces live directory search and copies user UUID', async () => {
+    vi.useFakeTimers();
+    const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextSpy },
+      configurable: true,
+    });
+
+    const { fixture } = setup({ role: 'SUPPORT' });
+
+    const dirInput = fixture.nativeElement.querySelector('#dir-query') as HTMLInputElement;
+    dirInput.value = 'nadia';
+    dirInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(350);
+    fixture.detectChanges();
+
+    fixture.componentInstance['copyUserId']('11111111-1111-1111-1111-111111111111');
+    await Promise.resolve();
+    expect(writeTextSpy).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111');
+
+    vi.useRealTimers();
+  });
 });

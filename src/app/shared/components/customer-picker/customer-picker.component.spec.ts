@@ -48,7 +48,7 @@ describe('CustomerPickerComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('+201001234567');
 
     const optionBtn = fixture.nativeElement.querySelector(
-      'button[role="option"]',
+      'ul[aria-label="Matching customers"] button',
     ) as HTMLButtonElement;
     optionBtn.click();
     fixture.detectChanges();
@@ -90,6 +90,20 @@ describe('CustomerPickerComponent', () => {
     fixture.detectChanges();
 
     expect(emitted).toEqual(['33333333-3333-3333-3333-333333333333']);
+
+    input.value = 'ab';
+    input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Network error');
+
+    input.value = 'a';
+    input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    document.body.click();
+    fixture.detectChanges();
     sub.unsubscribe();
   });
 });

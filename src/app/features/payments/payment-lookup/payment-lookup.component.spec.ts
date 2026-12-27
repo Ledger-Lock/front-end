@@ -404,4 +404,45 @@ describe('PaymentLookupComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Wallet has insufficient available funds');
   });
+
+  it('auto-polls pending UNKNOWN payments, supports manual refresh, and searches failed refs', () => {
+    vi.useFakeTimers();
+    let callCount = 0;
+    const { fixture, getPaymentSpy } = setup({
+      initialParams: { ref: 'PAY-PENDING' },
+      getPaymentByReference: () => {
+        callCount += 1;
+        return of(
+          buildPayment({
+            paymentReference: 'PAY-PENDING',
+            status: callCount >= 3 ? 'COMPLETED' : 'UNKNOWN',
+          }),
+        );
+      },
+    });
+
+    expect(getPaymentSpy).toHaveBeenCalledTimes(1);
+    fixture.componentInstance['refreshPayment']();
+    fixture.detectChanges();
+    expect(getPaymentSpy).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(5100);
+    fixture.detectChanges();
+    expect(getPaymentSpy).toHaveBeenCalledTimes(3);
+    expect(fixture.componentInstance['payment']()?.status).toBe('COMPLETED');
+
+    fixture.componentInstance['searchForFailedRef']();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['payment']()).toBeNull();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Search payments"]',
+    ) as HTMLInputElement;
+    searchInput.value = 'electro';
+    searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(350);
+    fixture.detectChanges();
+
+    vi.useRealTimers();
+  });
 });

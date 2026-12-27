@@ -53,7 +53,8 @@
         class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
       />
     </div>
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter biller status">
+    <fieldset class="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+      <legend class="sr-only">Filter biller status</legend>
       <button
         type="button"
         (click)="setStatusFilter('all')"
@@ -90,7 +91,7 @@
       >
         Inactive
       </button>
-    </div>
+    </fieldset>
   </div>
 
   @if (filteredBillers().length === 0) {
