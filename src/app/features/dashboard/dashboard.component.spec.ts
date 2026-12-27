@@ -77,7 +77,7 @@ describe('DashboardComponent', () => {
     expect(text).toContain('EGP 450.50');
     expect(text).toContain('EGP 50.00');
     expect(text).toContain('EGP 30,000.00');
-    expect(text).toContain('TOPUP:abc');
+    expect(text).toContain('Top-Up #abc');
   });
 
   it('shows error banner with retry when wallet fetch fails', () => {
@@ -144,5 +144,7 @@ describe('DashboardComponent', () => {
     expect(text).toContain('Account Management');
     expect(text).toContain('Biller Reconciliation');
     expect(text).toContain('Biller Catalog');
+    expect(text).toContain('Daily Financial Totals');
+    expect(text).toContain('Runtime Configuration');
   });
 });

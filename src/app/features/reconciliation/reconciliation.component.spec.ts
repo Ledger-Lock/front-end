@@ -210,4 +210,52 @@ describe('ReconciliationComponent', () => {
     expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
     expect(listReportsSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('clears active filters when Clear filters is clicked', () => {
+    const { fixture, listReportsSpy } = setup({
+      initialParams: { biller: 'ELECTRO_CAIRO', date: '2026-12-18' },
+    });
+
+    const clearBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Clear filters'));
+    expect(clearBtn).toBeTruthy();
+
+    clearBtn?.click();
+    fixture.detectChanges();
+
+    expect(listReportsSpy).toHaveBeenLastCalledWith({
+      billerCode: undefined,
+      settlementDate: undefined,
+    });
+  });
+
+  it('filters report discrepancies by query and type and reads uploaded CSV file', async () => {
+    const { fixture } = setup({ initialParams: { modal: 'upload' } });
+
+    const fakeFile = {
+      name: 'settlement.csv',
+      text: () => Promise.resolve('paymentReference,amount,status\nPAY-1,100.00,COMPLETED'),
+    } as unknown as File;
+    fixture.componentInstance['onCsvFileSelected']({
+      target: { files: [fakeFile] },
+    } as unknown as Event);
+    await Promise.resolve();
+    expect(fixture.componentInstance['uploadForm'].controls.csvContent.value).toContain('PAY-1');
+
+    fixture.componentInstance['closeUploadModal']();
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Search discrepancies"]',
+    ) as HTMLInputElement;
+    searchInput.value = 'PAY-999';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('PAY-999');
+
+    fixture.componentInstance['onDiscrepancyTypeChange']('MISSING_IN_LEDGERLOCK');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No discrepancies match');
+  });
 });

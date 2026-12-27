@@ -52,6 +52,11 @@ describe('Core API Services', () => {
     const topUpReq = httpMock.expectOne('/api/v1/wallets/top-ups');
     expect(topUpReq.request.method).toBe('POST');
     topUpReq.flush({});
+
+    walletApi.searchCustomers('nadia').subscribe();
+    const custReq = httpMock.expectOne('/api/v1/accounts/customers?query=nadia');
+    expect(custReq.request.method).toBe('GET');
+    custReq.flush([]);
   });
 
   it('calls CatalogApiService public and admin endpoints', () => {
@@ -137,6 +142,9 @@ describe('Core API Services', () => {
   });
 
   it('calls AdminAccountsApiService lifecycle endpoints', () => {
+    adminAccountsApi.getAccount('u1').subscribe();
+    httpMock.expectOne('/api/v1/admin/accounts/u1').flush({});
+
     adminAccountsApi.upgradeVerification('u1', 'KYC').subscribe();
     httpMock.expectOne('/api/v1/admin/accounts/u1/verification-upgrade').flush({});
 

@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { normalizeHttpError } from '../../../core/models';
 import { AuthService, ToastService } from '../../../core/services';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
@@ -76,21 +76,35 @@ export class RegisterComponent {
     this.submitting.set(true);
 
     const raw = this.form.getRawValue();
+    const email = raw.email.trim();
+    const password = raw.password;
+
     this.authService
       .register({
         fullName: `${raw.firstName.trim()} ${raw.lastName.trim()}`,
-        email: raw.email.trim(),
+        email,
         phoneNumber: raw.phoneNumber.trim(),
-        password: raw.password,
+        password,
       })
       .pipe(
+        switchMap((created) =>
+          this.authService.login({ email, password }).pipe(
+            map(() => ({ email: created.email, signedIn: true })),
+            catchError(() => of({ email: created.email, signedIn: false })),
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.submitting.set(false)),
       )
       .subscribe({
-        next: (created) => {
+        next: ({ email: createdEmail, signedIn }) => {
+          if (signedIn) {
+            this.toastService.success('Welcome to Ledger Lock', 'Your account is ready.');
+            void this.router.navigateByUrl('/dashboard');
+            return;
+          }
           this.toastService.success('Account created', 'Sign in with your new credentials.');
-          void this.router.navigate(['/login'], { queryParams: { email: created.email } });
+          void this.router.navigate(['/login'], { queryParams: { email: createdEmail } });
         },
         error: (err: unknown) => {
           this.errorMessage.set(normalizeHttpError(err).message);

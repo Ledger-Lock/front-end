@@ -48,7 +48,7 @@ describe('AppShellComponent', () => {
     expect(text).toContain('Dashboard');
     expect(text).toContain('Wallet');
     expect(text).toContain('Pay Bill');
-    expect(text).toContain('Lookup');
+    expect(text).toContain('Payments');
     expect(text).not.toContain('Reconciliation');
     expect(text).not.toContain('Billers');
 

@@ -1,35 +1,27 @@
 <ll-page-header
   eyebrow="Payments"
-  title="Payment Lookup"
-  subtitle="Search by payment reference to inspect state transitions, ledger postings, notifications, and refunds."
-/>
-
-<!-- Lookup Search Bar -->
-<form
-  [formGroup]="searchForm"
-  (ngSubmit)="search()"
-  class="surface-stadium mb-8 flex flex-col gap-3 border border-dust-taupe/70 bg-lifted-cream p-5 sm:flex-row sm:items-center card-halo"
+  title="Payments &amp; Lookup"
+  subtitle="Search by reference, meter or phone number, biller, or customer to inspect history and refunds."
 >
-  <div class="relative flex-1">
-    <input
-      aria-label="Payment reference"
-      type="text"
-      formControlName="reference"
-      placeholder="Enter payment reference (e.g. PAY-20261218-001)"
-      class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-3 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
-    />
-  </div>
-  <button
-    type="submit"
-    [disabled]="searchForm.invalid || loading()"
-    class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <ll-icon name="search" [size]="16" />
-    <span>Search</span>
-  </button>
-</form>
+  @if (isCustomerOrAgent()) {
+    <a routerLink="/payments/pay" class="btn-ink-pill min-h-11">
+      <ll-icon name="receipt" [size]="16" />
+      <span>Pay a Bill</span>
+    </a>
+  }
+</ll-page-header>
 
 @if (error(); as errMsg) {
+  <div class="mb-4">
+    <button
+      type="button"
+      (click)="clearSelection()"
+      class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-black hover:underline"
+    >
+      <ll-icon name="arrow-left" [size]="15" />
+      <span>Back to all payments</span>
+    </button>
+  </div>
   <div
     role="alert"
     class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
@@ -38,10 +30,20 @@
       <h2 class="font-semibold">Unable to load payment details</h2>
       <p class="mt-1 text-sm text-rose-900">{{ errMsg }}</p>
     </div>
-    <button type="button" (click)="retry()" class="btn-outlined-pill min-h-11 px-4 text-sm">
-      <ll-icon name="refresh" [size]="15" />
-      <span>Retry</span>
-    </button>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="searchForFailedRef()"
+        class="btn-outlined-pill min-h-11 px-4 text-sm"
+      >
+        <ll-icon name="search" [size]="15" />
+        <span>Search matching payments</span>
+      </button>
+      <button type="button" (click)="retry()" class="btn-outlined-pill min-h-11 px-4 text-sm">
+        <ll-icon name="refresh" [size]="15" />
+        <span>Retry</span>
+      </button>
+    </div>
   </div>
 } @else if (loading()) {
   <div class="space-y-6">
@@ -49,12 +51,36 @@
     <div class="surface-stadium h-64 animate-pulse bg-lifted-cream p-8 card-halo"></div>
   </div>
 } @else if (payment(); as p) {
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <button
+      type="button"
+      (click)="clearSelection()"
+      class="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-black hover:underline"
+    >
+      <ll-icon name="arrow-left" [size]="15" />
+      <span>Back to all payments</span>
+    </button>
+    @if (isPendingStatus()) {
+      <button
+        type="button"
+        (click)="refreshPayment()"
+        [disabled]="refreshing()"
+        class="btn-outlined-pill min-h-10 px-4 text-xs disabled:opacity-50"
+      >
+        <ll-icon name="refresh" [size]="14" />
+        <span>{{ refreshing() ? 'Refreshing...' : 'Refresh Status' }}</span>
+      </button>
+    }
+  </div>
+
   <!-- Payment Summary Card -->
   <section class="surface-stadium mb-8 border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
     <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div>
         <div class="flex flex-wrap items-center gap-3">
-          <span class="eyebrow-label">{{ p.billerCode }} · {{ p.serviceCategory }}</span>
+          <span class="eyebrow-label"
+            >{{ p.billerCode }} · {{ formatCategory(p.serviceCategory) }}</span
+          >
           <ll-status-badge [status]="p.status" />
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -71,7 +97,7 @@
           </button>
         </div>
         <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-granite">
-          <span class="font-mono">Idempotency: {{ p.idempotencyKey }}</span>
+          <span [title]="p.idempotencyKey">Request key: {{ p.idempotencyKey | shortId }}</span>
           <button
             type="button"
             (click)="copyText(p.idempotencyKey, 'Idempotency key')"
@@ -111,6 +137,23 @@
         }
       </div>
     </div>
+
+    @if (failureReason(); as fReason) {
+      <div
+        role="alert"
+        class="mt-5 flex items-start gap-2.5 rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+      >
+        <ll-icon name="alert" [size]="17" class="mt-0.5 text-rose-700" />
+        <span>{{ fReason }}</span>
+      </div>
+    } @else if (isPendingStatus()) {
+      <div
+        class="mt-5 flex items-center gap-2.5 rounded-[18px] border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+      >
+        <ll-icon name="clock" [size]="16" class="text-amber-700" />
+        <span>Settlement is in progress. Checking automatically for updates.</span>
+      </div>
+    }
 
     <div class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-4">
       <div>
@@ -298,13 +341,14 @@
     >
       <div>
         <label for="queue-query" class="mb-1.5 block text-xs font-medium text-granite">
-          Reference or customer ID
+          Search payments
         </label>
         <input
           id="queue-query"
+          aria-label="Search payments"
           type="text"
           formControlName="query"
-          placeholder="Search reference or meter/phone..."
+          placeholder="Search reference, meter/phone, biller, or customer..."
           class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
         />
       </div>
@@ -321,14 +365,14 @@
       </div>
       <div>
         <label for="queue-biller" class="mb-1.5 block text-xs font-medium text-granite">
-          Biller code
+          Biller
         </label>
-        <input
-          id="queue-biller"
-          type="text"
+        <ll-select-field
+          inputId="queue-biller"
+          ariaLabel="Filter by biller"
           formControlName="billerCode"
-          placeholder="ELECTROCO..."
-          class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase text-ink-black focus:border-ink-black focus:outline-none"
+          [options]="billerFilterOptions()"
+          placeholder="All billers"
         />
       </div>
       <button
@@ -393,12 +437,19 @@
             </thead>
             <tbody class="divide-y divide-dust-taupe/40">
               @for (item of q.items; track item.id) {
-                <tr class="hover:bg-white/60">
+                <tr class="transition-colors hover:bg-white/70">
                   <td class="py-3.5 pr-4">
                     <div
                       class="flex items-center gap-1.5 font-mono text-xs font-medium text-ink-black"
                     >
-                      <span>{{ item.paymentReference }}</span>
+                      <button
+                        type="button"
+                        (click)="selectQueuePayment(item)"
+                        [title]="item.paymentReference"
+                        class="text-left hover:text-ledger-emerald-dark hover:underline"
+                      >
+                        {{ item.paymentReference | shortId }}
+                      </button>
                       <button
                         type="button"
                         (click)="copyText(item.paymentReference, 'Payment reference')"
@@ -411,7 +462,9 @@
                   </td>
                   <td class="py-3.5 pr-4">
                     <div class="font-medium text-ink-black">{{ item.billerCode }}</div>
-                    <div class="text-xs text-granite">{{ item.serviceCategory }}</div>
+                    <div class="text-xs text-granite">
+                      {{ formatCategory(item.serviceCategory) }}
+                    </div>
                   </td>
                   <td class="py-3.5 pr-4 font-mono text-sm font-medium text-ink-black tabular-nums">
                     {{ item.totalAmount | egpCurrency }}
@@ -425,7 +478,7 @@
                   <td class="py-3.5 text-right">
                     <button
                       type="button"
-                      (click)="selectQueuePayment(item)"
+                      (click)="selectQueuePayment(item); $event.stopPropagation()"
                       class="btn-outlined-pill min-h-10 px-4 text-xs"
                     >
                       Inspect

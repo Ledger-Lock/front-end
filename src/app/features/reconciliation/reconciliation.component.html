@@ -28,6 +28,11 @@
     (change)="onDateFilterChange($event)"
     class="min-h-11 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-sm text-ink-black focus:border-ink-black focus:outline-none"
   />
+  @if (billerFilter() || dateFilter()) {
+    <button type="button" (click)="clearFilters()" class="btn-outlined-pill min-h-11 px-4 text-xs">
+      Clear filters
+    </button>
+  }
 </div>
 
 @if (error(); as errMsg) {
@@ -93,15 +98,41 @@
     <section
       class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
     >
-      <div class="border-b border-dust-taupe/60 px-6 py-5">
+      <div
+        class="flex flex-col gap-3 border-b border-dust-taupe/60 px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+      >
         <h2 class="text-xl font-medium tracking-[-0.01em] text-ink-black">
           Discrepancies · {{ active.billerCode }} ({{ active.settlementDate }})
         </h2>
+        @if (active.discrepancies.length > 0) {
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input
+              type="text"
+              aria-label="Search discrepancies"
+              [value]="discrepancyQuery()"
+              (input)="onDiscrepancyQueryInput($event)"
+              placeholder="Search reference or detail..."
+              class="w-52 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-xs text-ink-black focus:border-ink-black focus:outline-none"
+            />
+            <div class="w-48">
+              <ll-select-field
+                ariaLabel="Filter discrepancy type"
+                [options]="discrepancyTypeOptions"
+                [value]="discrepancyTypeFilter()"
+                (valueChange)="onDiscrepancyTypeChange($event)"
+              />
+            </div>
+          </div>
+        }
       </div>
 
       @if (active.discrepancies.length === 0) {
         <div class="p-8 text-sm text-granite">
           All {{ active.totalBillerRecords }} settlement records matched cleanly.
+        </div>
+      } @else if (filteredDiscrepancies().length === 0) {
+        <div class="p-8 text-sm text-granite">
+          No discrepancies match your search or type filter.
         </div>
       } @else {
         <div class="overflow-x-auto">
@@ -118,7 +149,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-dust-taupe/50">
-              @for (d of active.discrepancies; track d.paymentReference + d.type) {
+              @for (d of filteredDiscrepancies(); track d.paymentReference + d.type) {
                 <tr>
                   <td class="px-6 py-4 font-mono text-xs whitespace-nowrap">
                     <a
@@ -227,9 +258,24 @@
         </div>
 
         <div>
-          <label for="csv-content" class="block text-sm font-medium text-ink-black">
-            CSV content
-          </label>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="csv-content" class="block text-sm font-medium text-ink-black">
+              Settlement CSV
+            </label>
+            <label
+              for="csv-file-input"
+              class="btn-outlined-pill min-h-9 cursor-pointer px-3.5 text-xs"
+            >
+              <span>{{ selectedFileName() ?? 'Choose .csv file' }}</span>
+              <input
+                id="csv-file-input"
+                type="file"
+                accept=".csv,text/csv"
+                (change)="onCsvFileSelected($event)"
+                class="sr-only"
+              />
+            </label>
+          </div>
           <textarea
             id="csv-content"
             rows="6"

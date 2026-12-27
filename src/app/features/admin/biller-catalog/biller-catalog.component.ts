@@ -4,6 +4,7 @@ import {
   DestroyRef,
   HostListener,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -54,6 +55,29 @@ export class BillerCatalogComponent implements OnInit {
   protected readonly protocolOptions = PROTOCOL_OPTIONS;
 
   protected readonly billers = signal<BillerDto[]>([]);
+  protected readonly searchQuery = signal('');
+  protected readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  protected readonly filteredBillers = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.billers().filter((b) => {
+      if (status === 'active' && !b.active) {
+        return false;
+      }
+      if (status === 'inactive' && b.active) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        b.name.toLowerCase().includes(q) ||
+        b.code.toLowerCase().includes(q) ||
+        b.protocol.toLowerCase().includes(q) ||
+        b.services.some((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
+      );
+    });
+  });
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly togglingCode = signal<string | null>(null);
@@ -84,6 +108,35 @@ export class BillerCatalogComponent implements OnInit {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.syncModal(params));
+  }
+
+  onSearchInput(event: Event): void {
+    const q = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(q);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: q.trim() || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  setStatusFilter(status: 'all' | 'active' | 'inactive'): void {
+    this.statusFilter.set(status);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status: status === 'all' ? null : status },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.statusFilter.set('all');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: null, status: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   @HostListener('document:keydown.escape')
@@ -266,6 +319,12 @@ export class BillerCatalogComponent implements OnInit {
   }
 
   private syncModal(params: ParamMap): void {
+    this.searchQuery.set((params.get('q') ?? '').trim());
+    const statusParam = params.get('status');
+    this.statusFilter.set(
+      statusParam === 'active' || statusParam === 'inactive' ? statusParam : 'all',
+    );
+
     const modal = params.get('modal');
     const mode =
       modal === 'create-biller' || modal === 'edit-biller' || modal === 'add-service'

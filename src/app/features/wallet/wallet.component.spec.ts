@@ -90,6 +90,18 @@ describe('WalletComponent', () => {
     const getMyTransactionsSpy = vi.fn(
       options.getMyTransactions ?? (() => of(buildLedgerResponse())),
     );
+    const searchCustomersSpy = vi.fn(() =>
+      of([
+        {
+          id: '22222222-2222-2222-2222-222222222222',
+          fullName: 'Omar Ali',
+          email: 'omar@ledgerlock.app',
+          phoneNumber: '+201099887766',
+          verificationLevel: 'VERIFIED' as const,
+          active: true,
+        },
+      ]),
+    );
     const topUpSpy = vi.fn(
       options.topUp ??
         (() =>
@@ -136,6 +148,7 @@ describe('WalletComponent', () => {
             getMyWallet: getMyWalletSpy,
             getMyTransactions: getMyTransactionsSpy,
             topUp: topUpSpy,
+            searchCustomers: searchCustomersSpy,
           },
         },
         {
@@ -203,7 +216,7 @@ describe('WalletComponent', () => {
     });
     expect(text).toContain('1,250.50');
     expect(text).toContain('150.00');
-    expect(text).toContain('wallet-001');
+    expect(text).toContain('EGP 30,000.00');
     expect(text).toContain('TOPUP-REF-001');
   });
 
@@ -359,34 +372,30 @@ describe('WalletComponent', () => {
     expect(getMyTransactionsSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('shows AGENT_CASH method and targetUserId input for AGENT users', () => {
+  it('defaults to AGENT_CASH and uses customer picker for AGENT users', () => {
+    vi.useFakeTimers();
     const { fixture, topUpSpy } = setup({
       user: buildUser({ role: 'AGENT' }),
       initialParams: { modal: 'top-up' },
     });
 
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
-    const methodTrigger = dialog.querySelector(
-      'button[aria-label="Funding method"]',
-    ) as HTMLButtonElement;
-    methodTrigger.click();
-    fixture.detectChanges();
-
-    const agentCashOption = Array.from(
-      dialog.querySelectorAll('button[role="menuitemradio"]') as NodeListOf<HTMLButtonElement>,
-    ).find((btn) => btn.textContent?.includes('Agent Cash Deposit'));
-    expect(agentCashOption).toBeTruthy();
-
-    agentCashOption?.click();
-    fixture.detectChanges();
-
-    const targetInput = dialog.querySelector(
-      'input[formControlName="targetUserId"]',
+    const customerInput = dialog.querySelector(
+      'input[aria-label="Search customer"]',
     ) as HTMLInputElement;
-    expect(targetInput).toBeTruthy();
+    expect(customerInput).toBeTruthy();
 
-    targetInput.value = '22222222-2222-2222-2222-222222222222';
-    targetInput.dispatchEvent(new Event('input'));
+    customerInput.value = 'omar';
+    customerInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    fixture.detectChanges();
+
+    const optionBtn = dialog.querySelector(
+      'ul[aria-label="Matching customers"] button',
+    ) as HTMLButtonElement;
+    expect(optionBtn).toBeTruthy();
+    optionBtn.click();
+    fixture.detectChanges();
 
     const amountInput = dialog.querySelector('input[formControlName="amount"]') as HTMLInputElement;
     amountInput.value = '500';
@@ -403,6 +412,7 @@ describe('WalletComponent', () => {
       idempotencyKey: 'topup-test-key-123',
       targetUserId: '22222222-2222-2222-2222-222222222222',
     });
+    vi.useRealTimers();
   });
 
   it('disables Top Up button when account is blocked and copies IDs to clipboard', async () => {
@@ -435,5 +445,48 @@ describe('WalletComponent', () => {
     copyRefBtn.click();
     await Promise.resolve();
     expect(writeTextSpy).toHaveBeenCalledWith('TOPUP-REF-001');
+  });
+
+  it('pre-fills top-up amount from ?modal=top-up&amount= query param', () => {
+    const { fixture } = setup({
+      initialParams: { modal: 'top-up', amount: '155.50' },
+    });
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    expect(dialog).toBeTruthy();
+    const amountInput = dialog.querySelector('input[formControlName="amount"]') as HTMLInputElement;
+    expect(amountInput.value).toBe('155.5');
+  });
+
+  it('debounces live ledger search and clears active filters', () => {
+    vi.useFakeTimers();
+    const { fixture, getMyTransactionsSpy } = setup();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Search ledger by reference or reason"]',
+    ) as HTMLInputElement;
+    searchInput.value = 'refund';
+    searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(350);
+    fixture.detectChanges();
+
+    expect(getMyTransactionsSpy).toHaveBeenLastCalledWith({
+      page: 0,
+      size: 10,
+      type: '',
+      query: 'refund',
+      sort: 'desc',
+    });
+
+    fixture.componentInstance['clearFilters']();
+    fixture.detectChanges();
+    expect(getMyTransactionsSpy).toHaveBeenLastCalledWith({
+      page: 0,
+      size: 10,
+      type: '',
+      sort: 'desc',
+    });
+
+    vi.useRealTimers();
   });
 });

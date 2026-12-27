@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { PromotionView } from '../../../core/models';
-import { AdminConfigApiService, ToastService } from '../../../core/services';
+import { AdminConfigApiService, CatalogApiService, ToastService } from '../../../core/services';
 import { RuntimeConfigComponent } from './runtime-config.component';
 
 describe('RuntimeConfigComponent', () => {
@@ -55,6 +55,23 @@ describe('RuntimeConfigComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable() } },
         { provide: AdminConfigApiService, useValue: apiSpy },
+        {
+          provide: CatalogApiService,
+          useValue: {
+            listActiveBillers: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'b-1',
+                  code: 'ELECTROCO',
+                  name: 'ElectroCo',
+                  protocol: 'REST_JSON',
+                  active: true,
+                  services: [],
+                },
+              ]),
+            ),
+          },
+        },
         { provide: ToastService, useValue: toastSpy },
       ],
     });
@@ -141,5 +158,12 @@ describe('RuntimeConfigComponent', () => {
     const fixture = TestBed.createComponent(RuntimeConfigComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Unable to load runtime configuration');
+  });
+
+  it('displays live percentage hints for decimal fee rates', () => {
+    const { fixture } = setup();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('40.0%');
+    expect(text).toContain('1.50%');
   });
 });

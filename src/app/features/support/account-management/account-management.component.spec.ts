@@ -136,6 +136,19 @@ describe('AccountManagementComponent', () => {
         {
           provide: AdminAccountsApiService,
           useValue: {
+            getAccount: vi.fn().mockReturnValue(
+              of({
+                id: '22222222-2222-2222-2222-222222222222',
+                role: 'CUSTOMER',
+                verificationLevel: 'BASIC',
+                active: true,
+                manuallyBlocked: false,
+                velocityBlockedUntil: null,
+                fullName: 'Test Customer',
+                email: 'test@example.com',
+                phoneNumber: '+201000000000',
+              }),
+            ),
             upgradeVerification: upgradeSpy,
             activate: activateSpy,
             deactivate: deactivateSpy,
@@ -280,7 +293,7 @@ describe('AccountManagementComponent', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Upgrade to VERIFIED');
-    expect(text).toContain('Activate');
+    expect(text).not.toContain('Activate');
     expect(text).toContain('Deactivate');
     expect(text).not.toContain('Block Account');
     expect(text).not.toContain('Unblock Account');
@@ -351,5 +364,46 @@ describe('AccountManagementComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance['inspectedUserId']()).toBe('user-dir-1');
+  });
+
+  it('returns to account directory when Back to directory is clicked', () => {
+    const { fixture } = setup({
+      role: 'SUPPORT',
+      initialParams: { userId: '22222222-2222-2222-2222-222222222222' },
+    });
+
+    const backBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Back to directory'));
+    expect(backBtn).toBeTruthy();
+
+    backBtn?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['inspectedUserId']()).toBe('');
+    expect(fixture.nativeElement.textContent).toContain('Search Accounts');
+  });
+
+  it('debounces live directory search and copies user UUID', async () => {
+    vi.useFakeTimers();
+    const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextSpy },
+      configurable: true,
+    });
+
+    const { fixture } = setup({ role: 'SUPPORT' });
+
+    const dirInput = fixture.nativeElement.querySelector('#dir-query') as HTMLInputElement;
+    dirInput.value = 'nadia';
+    dirInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(350);
+    fixture.detectChanges();
+
+    fixture.componentInstance['copyUserId']('11111111-1111-1111-1111-111111111111');
+    await Promise.resolve();
+    expect(writeTextSpy).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111');
+
+    vi.useRealTimers();
   });
 });

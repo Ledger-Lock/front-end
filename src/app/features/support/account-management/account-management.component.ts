@@ -12,7 +12,15 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { Observable, finalize, forkJoin } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  forkJoin,
+  of,
+} from 'rxjs';
 import {
   AccountDetails,
   AccountProfile,
@@ -39,6 +47,7 @@ import {
 } from '../../../shared/components/select-field/select-field.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
+import { ShortIdPipe } from '../../../shared/pipes/short-id.pipe';
 import {
   PASSWORD_RULES,
   passwordsMatchValidator,
@@ -116,6 +125,7 @@ const PROVISION_ROLE_OPTIONS: readonly SelectOption[] = [
     IconComponent,
     ConfirmReasonDialogComponent,
     EgpCurrencyPipe,
+    ShortIdPipe,
   ],
   templateUrl: './account-management.component.html',
 })
@@ -133,10 +143,6 @@ export class AccountManagementComponent implements OnInit {
   protected readonly directoryRoleOptions = DIRECTORY_ROLE_OPTIONS;
   protected readonly isSupport = computed(() => this.authService.userRole() === 'SUPPORT');
   protected readonly isAdmin = computed(() => this.authService.userRole() === 'ADMIN');
-
-  protected readonly lookupForm = this.fb.nonNullable.group({
-    userId: ['', [Validators.required]],
-  });
 
   protected readonly directoryFilterForm = this.fb.nonNullable.group({
     query: [''],
@@ -185,8 +191,33 @@ export class AccountManagementComponent implements OnInit {
   protected readonly wallet = signal<WalletResponse | null>(null);
   protected readonly transactions = signal<WalletTransactionsResponse | null>(null);
   protected readonly updatedProfile = signal<AccountProfile | null>(null);
+  protected readonly inspectedDetails = signal<AccountDetails | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly displayProfile = computed<AccountProfile | null>(
+    () => this.updatedProfile() ?? this.inspectedDetails(),
+  );
+  protected readonly canUpgrade = computed(() => {
+    const prof = this.displayProfile();
+    return prof?.verificationLevel !== 'VERIFIED';
+  });
+  protected readonly canActivate = computed(() => {
+    const prof = this.displayProfile();
+    return !prof?.active;
+  });
+  protected readonly canDeactivate = computed(() => {
+    const prof = this.displayProfile();
+    return prof?.active ?? true;
+  });
+  protected readonly canBlock = computed(() => {
+    const prof = this.displayProfile();
+    return this.isSupport() && !prof?.manuallyBlocked;
+  });
+  protected readonly canUnblock = computed(() => {
+    const prof = this.displayProfile();
+    return this.isSupport() && (prof?.manuallyBlocked ?? true);
+  });
 
   protected readonly activeAction = signal<LifecycleAction | null>(null);
   protected readonly actionSubmitting = signal(false);
@@ -200,6 +231,24 @@ export class AccountManagementComponent implements OnInit {
   private lastDirectoryKey = '';
 
   ngOnInit(): void {
+    this.directoryFilterForm.controls.query.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((rawQuery) => {
+        if (this.lastLoadedUserId) {
+          return;
+        }
+        const q = rawQuery.trim();
+        const currentQ = (this.route.snapshot.queryParamMap.get('q') ?? '').trim();
+        if (q === currentQ) {
+          return;
+        }
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { q: q || null, dirPage: null },
+          queryParamsHandling: 'merge',
+        });
+      });
+
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.applyQueryParams(params));
@@ -210,21 +259,6 @@ export class AccountManagementComponent implements OnInit {
     if (this.isProvisionModalOpen() && !this.provisionSubmitting()) {
       this.closeModal();
     }
-  }
-
-  inspectAccount(): void {
-    if (this.lookupForm.invalid) {
-      return;
-    }
-    const userId = this.lookupForm.controls.userId.value.trim();
-    if (!userId) {
-      return;
-    }
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { userId },
-      queryParamsHandling: 'merge',
-    });
   }
 
   searchDirectory(): void {
@@ -251,6 +285,7 @@ export class AccountManagementComponent implements OnInit {
 
   selectDirectoryAccount(account: AccountDetails): void {
     this.updatedProfile.set(account);
+    this.inspectedDetails.set(account);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { userId: account.id },
@@ -263,8 +298,9 @@ export class AccountManagementComponent implements OnInit {
     this.inspectedUserId.set('');
     this.wallet.set(null);
     this.transactions.set(null);
+    this.updatedProfile.set(null);
+    this.inspectedDetails.set(null);
     this.error.set(null);
-    this.lookupForm.reset({ userId: '' });
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { userId: null },
@@ -453,14 +489,19 @@ export class AccountManagementComponent implements OnInit {
     if (userId && userId !== this.lastLoadedUserId) {
       this.lastLoadedUserId = userId;
       this.inspectedUserId.set(userId);
-      this.lookupForm.controls.userId.setValue(userId);
-      this.updatedProfile.set(null);
+      const cached = this.directory()?.items.find((item) => item.id === userId) ?? null;
+      if (this.inspectedDetails()?.id !== userId) {
+        this.inspectedDetails.set(cached);
+        this.updatedProfile.set(cached);
+      }
       this.loadAccount(userId);
     } else if (!userId && this.lastLoadedUserId) {
       this.lastLoadedUserId = '';
       this.inspectedUserId.set('');
       this.wallet.set(null);
       this.transactions.set(null);
+      this.updatedProfile.set(null);
+      this.inspectedDetails.set(null);
       this.error.set(null);
     }
 
@@ -509,18 +550,29 @@ export class AccountManagementComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
+    const needsDetails = this.inspectedDetails()?.id !== userId;
+
     forkJoin({
       wallet: this.walletApi.getUserWallet(userId),
       transactions: this.walletApi.getUserTransactions(userId, { page: 0, size: 10, sort: 'desc' }),
+      accountDetails: needsDetails
+        ? this.adminAccountsApi.getAccount(userId).pipe(catchError(() => of(null)))
+        : of(null),
     })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.loading.set(false)),
       )
       .subscribe({
-        next: ({ wallet, transactions }) => {
+        next: ({ wallet, transactions, accountDetails }) => {
           this.wallet.set(wallet);
           this.transactions.set(transactions);
+          if (accountDetails) {
+            this.inspectedDetails.set(accountDetails);
+            if (!this.updatedProfile()) {
+              this.updatedProfile.set(accountDetails);
+            }
+          }
         },
         error: (err: unknown) => {
           this.wallet.set(null);

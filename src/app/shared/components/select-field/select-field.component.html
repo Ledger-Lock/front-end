@@ -29,32 +29,49 @@
     <div
       role="menu"
       [attr.aria-label]="ariaLabel() ?? placeholder()"
-      class="card-halo absolute left-0 z-40 mt-2 max-h-64 w-full min-w-[200px] overflow-y-auto rounded-[20px] border border-dust-taupe bg-lifted-cream p-1.5"
+      class="card-halo absolute left-0 z-40 mt-2 max-h-72 w-full min-w-[220px] overflow-y-auto rounded-[20px] border border-dust-taupe bg-lifted-cream p-1.5"
     >
-      @for (opt of options(); track opt.value) {
-        <button
-          type="button"
-          role="menuitemradio"
-          [attr.aria-checked]="opt.value === activeValue()"
-          [disabled]="opt.disabled ?? false"
-          (click)="selectOption(opt)"
-          class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-canvas-cream disabled:cursor-not-allowed disabled:opacity-45"
-          [class.bg-canvas-cream]="opt.value === activeValue()"
-          [class.font-medium]="opt.value === activeValue()"
-          [class.text-ledger-emerald-dark]="opt.value === activeValue()"
-        >
-          <span class="min-w-0">
-            <span class="block truncate">{{ opt.label }}</span>
-            @if (opt.description) {
-              <span class="mt-0.5 block text-xs font-normal text-granite">
-                {{ opt.description }}
-              </span>
+      @if (showSearchInput()) {
+        <div class="sticky top-0 z-10 bg-lifted-cream p-1 pb-2">
+          <input
+            type="text"
+            [value]="filterText()"
+            (input)="onFilterInput($event)"
+            (click)="$event.stopPropagation()"
+            [placeholder]="searchPlaceholder()"
+            aria-label="Filter dropdown options"
+            class="w-full rounded-[14px] border border-dust-taupe bg-white px-3 py-1.5 text-xs text-ink-black focus:border-ink-black focus:outline-none"
+          />
+        </div>
+      }
+      @if (filteredOptions().length === 0) {
+        <div class="px-3.5 py-2.5 text-xs text-granite">No matching options</div>
+      } @else {
+        @for (opt of filteredOptions(); track opt.value) {
+          <button
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="opt.value === activeValue()"
+            [disabled]="opt.disabled ?? false"
+            (click)="selectOption(opt)"
+            class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-canvas-cream disabled:cursor-not-allowed disabled:opacity-45"
+            [class.bg-canvas-cream]="opt.value === activeValue()"
+            [class.font-medium]="opt.value === activeValue()"
+            [class.text-ledger-emerald-dark]="opt.value === activeValue()"
+          >
+            <span class="min-w-0">
+              <span class="block truncate">{{ opt.label }}</span>
+              @if (opt.description) {
+                <span class="mt-0.5 block text-xs font-normal text-granite">
+                  {{ opt.description }}
+                </span>
+              }
+            </span>
+            @if (opt.value === activeValue()) {
+              <ll-icon name="check" [size]="15" class="shrink-0 text-ledger-emerald-dark" />
             }
-          </span>
-          @if (opt.value === activeValue()) {
-            <ll-icon name="check" [size]="15" class="shrink-0 text-ledger-emerald-dark" />
-          }
-        </button>
+          </button>
+        }
       }
     </div>
   }

@@ -265,4 +265,33 @@ describe('BillerCatalogComponent', () => {
     });
     expect(toastSpy.success).toHaveBeenCalled();
   });
+
+  it('filters billers by search query and active/inactive status', () => {
+    const { fixture } = setup();
+
+    const searchInput = fixture.nativeElement.querySelector(
+      'input[aria-label="Search billers and services"]',
+    ) as HTMLInputElement;
+    expect(searchInput).toBeTruthy();
+
+    searchInput.value = 'nonexistent';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No matching billers');
+
+    const clearBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Clear filters'));
+    clearBtn?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('ElectroCo');
+
+    fixture.componentInstance['setStatusFilter']('inactive');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No matching billers');
+
+    fixture.componentInstance['setStatusFilter']('active');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('ElectroCo');
+  });
 });

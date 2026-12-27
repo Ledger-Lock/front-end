@@ -52,7 +52,9 @@ describe('errorInterceptor', () => {
     expect(logoutSpy).toHaveBeenCalledWith(true);
     expect(toastService.toasts().length).toBe(1);
     expect(caughtError).toBeInstanceOf(ApiError);
-    expect((caughtError as ApiError).message).toBe('Unauthorized');
+    expect((caughtError as ApiError).message).toBe(
+      'Your session has expired or your credentials are incorrect. Please sign in again.',
+    );
   });
 
   it('normalizes ProblemDetail without logging out on 400', () => {
