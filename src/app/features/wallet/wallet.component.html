@@ -3,17 +3,10 @@
   title="Wallet &amp; Top-Up"
   subtitle="Inspect your EGP balances, immutable ledger movements, and fund your account."
 >
-  @if (wallet(); as w) {
-    <button
-      type="button"
-      (click)="copyText(w.walletId, 'Wallet ID')"
-      class="btn-outlined-pill min-h-11 px-4 text-xs font-mono"
-      aria-label="Copy wallet ID"
-    >
-      <ll-icon name="copy" [size]="14" />
-      <span>Copy Wallet ID</span>
-    </button>
-  }
+  <a routerLink="/payments/pay" class="btn-outlined-pill min-h-11 px-5 text-sm">
+    <ll-icon name="receipt" [size]="16" />
+    <span>Pay a Bill</span>
+  </a>
   <button
     type="button"
     (click)="openTopUpModal()"
@@ -68,21 +61,33 @@
 
     <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
       <div class="flex items-center justify-between gap-2">
-        <span class="eyebrow-label">Wallet Profile</span>
+        <span class="eyebrow-label">Daily Payment Limit</span>
         @if (user(); as current) {
           <ll-status-badge [status]="current.verificationLevel" />
         }
       </div>
       @if (walletLoading()) {
-        <div class="mt-4 h-7 w-40 animate-pulse rounded-lg bg-dust-taupe/50"></div>
+        <div class="mt-4 h-9 w-40 animate-pulse rounded-lg bg-dust-taupe/50"></div>
       } @else {
-        <div class="mt-3 truncate font-mono text-sm font-medium text-ink-black">
-          {{ wallet()?.walletId ?? '—' }}
+        <div class="mt-3 text-3xl font-medium tracking-[-0.02em] text-ink-black tabular-nums">
+          {{ dailyLimit() | egpCurrency }}
         </div>
       }
-      <p class="mt-2 text-xs text-granite">
-        Currency: {{ wallet()?.currency ?? 'EGP' }} · Append-only ledger
-      </p>
+      @if (wallet(); as w) {
+        <div class="mt-2 flex items-center gap-1.5 text-xs text-granite">
+          <span>{{ w.currency }} · Account</span>
+          <button
+            type="button"
+            (click)="copyText(w.walletId, 'Wallet ID')"
+            aria-label="Copy wallet ID"
+            [title]="w.walletId"
+            class="inline-flex items-center gap-1 font-mono text-xs text-granite transition-colors hover:text-ink-black"
+          >
+            <span>{{ w.walletId | shortId }}</span>
+            <ll-icon name="copy" [size]="11" />
+          </button>
+        </div>
+      }
     </div>
   </section>
 }
@@ -126,6 +131,16 @@
           (valueChange)="onSortChange($event)"
         />
       </div>
+
+      @if (typeFilter() || searchQuery()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="btn-outlined-pill min-h-10 px-3.5 text-xs"
+        >
+          Clear
+        </button>
+      }
     </div>
   </div>
 
@@ -197,7 +212,20 @@
                   <td class="px-6 py-4">
                     <div class="font-medium text-ink-black">{{ entry.reason }}</div>
                     <div class="mt-1 flex items-center gap-1.5 font-mono text-xs text-granite">
-                      <span>{{ entry.paymentReference }}</span>
+                      @if (isLookupableRef(entry.paymentReference)) {
+                        <a
+                          routerLink="/payments/lookup"
+                          [queryParams]="{ ref: entry.paymentReference }"
+                          [title]="entry.paymentReference"
+                          class="font-medium text-ledger-emerald-dark hover:underline"
+                        >
+                          {{ entry.paymentReference | shortId }}
+                        </a>
+                      } @else {
+                        <span [title]="entry.paymentReference">
+                          {{ entry.paymentReference | shortId }}
+                        </span>
+                      }
                       <button
                         type="button"
                         (click)="copyText(entry.paymentReference, 'Payment reference')"
@@ -273,12 +301,12 @@
     >
       <div class="flex items-start justify-between gap-4">
         <div>
-          <span class="eyebrow-label">Wallet Funding</span>
+          <span class="eyebrow-label">{{ isAgent() ? 'Agent Cash-In' : 'Wallet Funding' }}</span>
           <h2
             id="topup-modal-title"
             class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
           >
-            Top up EGP wallet
+            {{ isAgent() ? 'Deposit cash for customer' : 'Top up EGP wallet' }}
           </h2>
         </div>
         <button
@@ -349,19 +377,13 @@
           </div>
         </div>
 
-        @if (isAgent() && topUpForm.controls.method.value === 'AGENT_CASH') {
-          <div>
-            <label for="topup-target-user" class="block text-sm font-medium text-ink-black">
-              Target customer UUID (optional)
-            </label>
-            <input
-              id="topup-target-user"
-              type="text"
-              formControlName="targetUserId"
-              placeholder="Leave blank to fund your own agent wallet"
-              class="mt-2 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-3 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
-            />
-          </div>
+        @if (isAgent()) {
+          <ll-customer-picker
+            inputId="topup-target-user"
+            label="Customer"
+            placeholder="Search customer by name, phone, or email..."
+            (customerSelected)="onCustomerSelected($event)"
+          />
         }
 
         <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">

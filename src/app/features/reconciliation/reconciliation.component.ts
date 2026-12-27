@@ -59,10 +59,43 @@ export class ReconciliationComponent implements OnInit {
   protected readonly billerFilter = signal('');
   protected readonly dateFilter = signal('');
   protected readonly selectedReportId = signal('');
+  protected readonly discrepancyQuery = signal('');
+  protected readonly discrepancyTypeFilter = signal('');
   protected readonly isUploadModalOpen = signal(false);
+
+  protected readonly discrepancyTypeOptions: readonly SelectOption[] = [
+    { value: '', label: 'All types' },
+    { value: 'AMOUNT_MISMATCH', label: 'Amount Mismatch' },
+    { value: 'STATUS_MISMATCH', label: 'Status Mismatch' },
+    { value: 'MISSING_IN_LEDGERLOCK', label: 'Missing in Ledger Lock' },
+    { value: 'MISSING_IN_BILLER_FILE', label: 'Missing in Biller File' },
+  ];
+
+  protected readonly filteredDiscrepancies = computed(() => {
+    const active = this.selectedReport();
+    if (!active) {
+      return [];
+    }
+    const q = this.discrepancyQuery().trim().toLowerCase();
+    const t = this.discrepancyTypeFilter();
+    return active.discrepancies.filter((d) => {
+      if (t && d.type !== t) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        d.paymentReference.toLowerCase().includes(q) ||
+        d.detail.toLowerCase().includes(q) ||
+        d.type.toLowerCase().includes(q)
+      );
+    });
+  });
 
   protected readonly uploading = signal(false);
   protected readonly uploadError = signal<string | null>(null);
+  protected readonly selectedFileName = signal<string | null>(null);
 
   protected readonly billerFilterOptions = computed<readonly SelectOption[]>(() => [
     { value: '', label: 'All billers' },
@@ -147,6 +180,36 @@ export class ReconciliationComponent implements OnInit {
     });
   }
 
+  clearFilters(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { biller: null, date: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  onCsvFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+    this.selectedFileName.set(file.name);
+    if (typeof file.text === 'function') {
+      void file.text().then((content) => {
+        this.uploadForm.controls.csvContent.setValue(content);
+      });
+    }
+  }
+
+  onDiscrepancyQueryInput(event: Event): void {
+    this.discrepancyQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  onDiscrepancyTypeChange(value: string): void {
+    this.discrepancyTypeFilter.set(value);
+  }
+
   selectReport(id: string): void {
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -157,6 +220,11 @@ export class ReconciliationComponent implements OnInit {
 
   openUploadModal(): void {
     this.uploadError.set(null);
+    this.selectedFileName.set(null);
+    if (!this.uploadForm.controls.settlementDate.value) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      this.uploadForm.controls.settlementDate.setValue(todayIso);
+    }
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { modal: 'upload' },

@@ -11,30 +11,17 @@
   }
 </ll-page-header>
 
-<!-- User UUID Lookup -->
-<form
-  [formGroup]="lookupForm"
-  (ngSubmit)="inspectAccount()"
-  class="surface-stadium mb-8 flex flex-col gap-3 border border-dust-taupe/70 bg-lifted-cream p-5 sm:flex-row sm:items-center card-halo"
->
-  <input
-    aria-label="Account user UUID"
-    type="text"
-    formControlName="userId"
-    placeholder="Enter customer or agent UUID (e.g. 11111111-1111-1111-1111-111111111111)"
-    class="w-full flex-1 rounded-[24px] border border-dust-taupe bg-white px-4 py-3 font-mono text-sm text-ink-black focus:border-ink-black focus:outline-none"
-  />
-  <button
-    type="submit"
-    [disabled]="lookupForm.invalid || loading()"
-    class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <ll-icon name="search" [size]="16" />
-    <span>Inspect</span>
-  </button>
-</form>
-
 @if (error(); as errMsg) {
+  <div class="mb-4">
+    <button
+      type="button"
+      (click)="clearInspectedAccount()"
+      class="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-black hover:underline"
+    >
+      <ll-icon name="arrow-left" [size]="15" />
+      <span>Back to directory</span>
+    </button>
+  </div>
   <div
     role="alert"
     class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
@@ -54,15 +41,60 @@
     <div class="surface-stadium h-56 animate-pulse bg-lifted-cream p-8 card-halo"></div>
   </div>
 } @else if (wallet(); as w) {
+  <div class="mb-4">
+    <button
+      type="button"
+      (click)="clearInspectedAccount()"
+      class="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-black hover:underline"
+    >
+      <ll-icon name="arrow-left" [size]="15" />
+      <span>Back to directory</span>
+    </button>
+  </div>
+
   <!-- Account Overview & Lifecycle Controls -->
   <section class="surface-stadium mb-8 border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div>
         <span class="eyebrow-label">Target Account</span>
-        <h2 class="mt-2 font-mono text-lg font-medium text-ink-black sm:text-xl">
-          {{ inspectedUserId() }}
-        </h2>
-        @if (updatedProfile(); as prof) {
+        @if (inspectedDetails(); as details) {
+          <h2 class="mt-2 text-2xl font-medium tracking-[-0.01em] text-ink-black">
+            {{ details.fullName || 'Unnamed Account' }}
+          </h2>
+          <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-granite">
+            <span>{{ details.email }}</span>
+            <span>·</span>
+            <span class="font-mono">{{ details.phoneNumber }}</span>
+            <button
+              type="button"
+              (click)="copyUserId(inspectedUserId())"
+              aria-label="Copy user UUID"
+              [title]="inspectedUserId()"
+              class="inline-flex items-center gap-1 font-mono text-granite hover:text-ink-black"
+            >
+              <span>{{ inspectedUserId() | shortId }}</span>
+              <ll-icon name="copy" [size]="12" />
+            </button>
+          </div>
+        } @else {
+          <div class="mt-2 flex items-center gap-2">
+            <h2
+              class="font-mono text-lg font-medium text-ink-black sm:text-xl"
+              [title]="inspectedUserId()"
+            >
+              Account {{ inspectedUserId() | shortId }}
+            </h2>
+            <button
+              type="button"
+              (click)="copyUserId(inspectedUserId())"
+              aria-label="Copy user UUID"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream"
+            >
+              <ll-icon name="copy" [size]="14" />
+            </button>
+          </div>
+        }
+        @if (displayProfile(); as prof) {
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <ll-status-badge [status]="prof.role" />
             <ll-status-badge [status]="prof.verificationLevel" />
@@ -75,28 +107,34 @@
       </div>
 
       <div class="flex flex-wrap gap-2.5">
-        <button
-          type="button"
-          (click)="openAction('upgrade')"
-          class="btn-ink-pill min-h-10 px-4 text-xs"
-        >
-          Upgrade to VERIFIED
-        </button>
-        <button
-          type="button"
-          (click)="openAction('activate')"
-          class="btn-outlined-pill min-h-10 px-4 text-xs"
-        >
-          Activate
-        </button>
-        <button
-          type="button"
-          (click)="openAction('deactivate')"
-          class="btn-outlined-pill min-h-10 px-4 text-xs"
-        >
-          Deactivate
-        </button>
-        @if (isSupport()) {
+        @if (canUpgrade()) {
+          <button
+            type="button"
+            (click)="openAction('upgrade')"
+            class="btn-ink-pill min-h-10 px-4 text-xs"
+          >
+            Upgrade to VERIFIED
+          </button>
+        }
+        @if (canActivate()) {
+          <button
+            type="button"
+            (click)="openAction('activate')"
+            class="btn-outlined-pill min-h-10 px-4 text-xs"
+          >
+            Activate
+          </button>
+        }
+        @if (canDeactivate()) {
+          <button
+            type="button"
+            (click)="openAction('deactivate')"
+            class="btn-outlined-pill min-h-10 px-4 text-xs"
+          >
+            Deactivate
+          </button>
+        }
+        @if (canBlock()) {
           <button
             type="button"
             (click)="openAction('block')"
@@ -104,6 +142,8 @@
           >
             Block Account
           </button>
+        }
+        @if (canUnblock()) {
           <button
             type="button"
             (click)="openAction('unblock')"
@@ -117,8 +157,18 @@
 
     <div class="mt-6 grid gap-4 border-t border-dust-taupe/60 pt-5 sm:grid-cols-3">
       <div>
-        <div class="text-xs text-granite">Wallet ID</div>
-        <div class="mt-1 truncate font-mono text-sm text-ink-black">{{ w.walletId }}</div>
+        <div class="text-xs text-granite">Wallet Reference</div>
+        <div class="mt-1 flex items-center gap-1.5 font-mono text-sm text-ink-black">
+          <span [title]="w.walletId">{{ w.walletId | shortId }}</span>
+          <button
+            type="button"
+            (click)="copyUserId(w.walletId)"
+            aria-label="Copy wallet ID"
+            class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite hover:bg-canvas-cream hover:text-ink-black"
+          >
+            <ll-icon name="copy" [size]="12" />
+          </button>
+        </div>
       </div>
       <div>
         <div class="text-xs text-granite">Available Balance</div>
@@ -218,7 +268,7 @@
           id="dir-query"
           type="text"
           formControlName="query"
-          placeholder="Search by name, email, or phone..."
+          placeholder="Search by name, email, phone, or account ID..."
           class="w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
         />
       </div>
@@ -292,14 +342,17 @@
             </thead>
             <tbody class="divide-y divide-dust-taupe/40">
               @for (acc of dir.items; track acc.id) {
-                <tr class="hover:bg-white/60">
+                <tr
+                  (click)="selectDirectoryAccount(acc)"
+                  class="cursor-pointer transition-colors hover:bg-white/70"
+                >
                   <td class="py-3.5 pr-4">
                     <div class="font-medium text-ink-black">{{ acc.fullName || 'Unnamed' }}</div>
                     <div class="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-granite">
-                      <span>{{ acc.id }}</span>
+                      <span [title]="acc.id">{{ acc.id | shortId }}</span>
                       <button
                         type="button"
-                        (click)="copyUserId(acc.id)"
+                        (click)="copyUserId(acc.id); $event.stopPropagation()"
                         aria-label="Copy user UUID"
                         class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite hover:bg-canvas-cream hover:text-ink-black"
                       >

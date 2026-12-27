@@ -15,14 +15,15 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { catchError, finalize, of } from 'rxjs';
 import {
   BillerDto,
   FieldDto,
   PaymentInquiryResponse,
   ServiceCategory,
   ServiceDto,
+  WalletResponse,
   normalizeHttpError,
 } from '../../../core/models';
 import {
@@ -31,7 +32,9 @@ import {
   IdempotencyService,
   PaymentApiService,
   ToastService,
+  WalletApiService,
 } from '../../../core/services';
+import { CustomerPickerComponent } from '../../../shared/components/customer-picker/customer-picker.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
@@ -41,6 +44,7 @@ import {
 } from '../../../shared/components/select-field/select-field.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
+import { ShortIdPipe } from '../../../shared/pipes/short-id.pipe';
 
 const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   ELECTRICITY: 'Electricity',
@@ -49,18 +53,29 @@ const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   INTERNET: 'Internet',
 };
 
+const CATEGORY_FILTER_PILLS: readonly { value: ServiceCategory | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'ELECTRICITY', label: 'Electricity' },
+  { value: 'WATER', label: 'Water' },
+  { value: 'MOBILE_TOPUP', label: 'Mobile Top-Up' },
+  { value: 'INTERNET', label: 'Internet' },
+];
+
 @Component({
   selector: 'll-pay-bill',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     PageHeaderComponent,
     SelectFieldComponent,
+    CustomerPickerComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
     EgpCurrencyPipe,
+    ShortIdPipe,
   ],
   templateUrl: './pay-bill.component.html',
 })
@@ -69,16 +84,30 @@ export class PayBillComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly catalogApi = inject(CatalogApiService);
   private readonly paymentApi = inject(PaymentApiService);
+  private readonly walletApi = inject(WalletApiService, { optional: true });
   private readonly idempotency = inject(IdempotencyService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
 
   protected readonly isAgent = computed(() => this.authService.userRole() === 'AGENT');
+  protected readonly categoryPills = CATEGORY_FILTER_PILLS;
+  protected readonly categoryFilter = signal<ServiceCategory | ''>('');
 
   protected readonly billers = signal<BillerDto[]>([]);
   protected readonly catalogLoading = signal(true);
   protected readonly catalogError = signal<string | null>(null);
+
+  protected readonly filteredBillers = computed<BillerDto[]>(() => {
+    const cat = this.categoryFilter();
+    const list = this.billers();
+    if (!cat) {
+      return list;
+    }
+    return list.filter((b) =>
+      b.services.some((s) => s.active !== false && this.inferServiceCategory(b, s) === cat),
+    );
+  });
 
   protected readonly selectedBillerCode = signal('');
   protected readonly selectedServiceCode = signal('');
@@ -99,7 +128,7 @@ export class PayBillComponent implements OnInit {
   );
 
   protected readonly billerOptions = computed<readonly SelectOption[]>(() =>
-    this.billers().map((b) => ({ value: b.code, label: b.name, description: b.code })),
+    this.filteredBillers().map((b) => ({ value: b.code, label: b.name, description: b.code })),
   );
 
   protected readonly serviceOptions = computed<readonly SelectOption[]>(() =>
@@ -115,6 +144,31 @@ export class PayBillComponent implements OnInit {
   protected readonly agentPayerUserId = signal('');
   protected readonly paying = signal(false);
   protected readonly payError = signal<string | null>(null);
+  protected readonly payErrorCode = signal<string | null>(null);
+
+  protected readonly wallet = signal<WalletResponse | null>(null);
+  protected readonly shortfallAmount = computed<string | null>(() => {
+    const q = this.quote();
+    const w = this.wallet();
+    if (!q || !w) {
+      return null;
+    }
+    if (this.isAgent() && this.agentPayerUserId().trim()) {
+      return null;
+    }
+    const totalPiasters = Math.round(q.totalAmount * 100);
+    const availablePiasters = Math.round(w.availableBalance * 100);
+    if (totalPiasters <= availablePiasters) {
+      return null;
+    }
+    return ((totalPiasters - availablePiasters) / 100).toFixed(2);
+  });
+
+  protected readonly hasInsufficientFundsError = computed(
+    () =>
+      this.payErrorCode() === 'INSUFFICIENT_FUNDS' ||
+      Boolean(this.payError()?.toLowerCase().includes('too low')),
+  );
 
   private queryBillerParam = '';
   private queryServiceParam = '';
@@ -124,7 +178,21 @@ export class PayBillComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.syncFromQueryParams(params));
 
+    this.loadWalletBalance();
     this.loadCatalog();
+  }
+
+  private loadWalletBalance(): void {
+    if (!this.walletApi) {
+      return;
+    }
+    this.walletApi
+      .getMyWallet()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => of(null)),
+      )
+      .subscribe((w) => this.wallet.set(w));
   }
 
   loadCatalog(): void {
@@ -167,6 +235,18 @@ export class PayBillComponent implements OnInit {
     this.agentPayerUserId.set((event.target as HTMLInputElement).value);
   }
 
+  onAgentCustomerSelected(customerId: string): void {
+    this.agentPayerUserId.set(customerId);
+  }
+
+  selectCategoryFilter(category: ServiceCategory | ''): void {
+    this.categoryFilter.set(category);
+    const matches = this.filteredBillers();
+    if (matches.length > 0 && !matches.some((b) => b.code === this.selectedBillerCode())) {
+      this.onBillerChange(matches[0].code);
+    }
+  }
+
   isFieldInvalid(name: string): boolean {
     const ctrl = this.dynamicForm().get(name);
     return Boolean(ctrl?.touched && ctrl.invalid);
@@ -205,6 +285,7 @@ export class PayBillComponent implements OnInit {
           this.quote.set(response);
           this.idempotencyKey.set(this.idempotency.generateKey('pay'));
           this.payError.set(null);
+          this.payErrorCode.set(null);
         },
         error: (err: unknown) => this.inquiryError.set(normalizeHttpError(err).message),
       });
@@ -212,17 +293,24 @@ export class PayBillComponent implements OnInit {
 
   executePayment(): void {
     const q = this.quote();
-    if (!q || this.paying() || this.authService.isBlocked()) {
+    const customPayer = this.agentPayerUserId().trim();
+    if (
+      !q ||
+      this.paying() ||
+      this.authService.isBlocked() ||
+      this.shortfallAmount() !== null ||
+      (this.isAgent() && !customPayer)
+    ) {
       return;
     }
 
     const currentUserId = this.authService.currentUser()?.id ?? '';
-    const customPayer = this.agentPayerUserId().trim();
-    const payerUserId = this.isAgent() && customPayer ? customPayer : currentUserId;
+    const payerUserId = this.isAgent() ? customPayer : currentUserId;
     const key = this.idempotencyKey();
 
     this.paying.set(true);
     this.payError.set(null);
+    this.payErrorCode.set(null);
 
     this.paymentApi
       .executePayment(
@@ -243,6 +331,13 @@ export class PayBillComponent implements OnInit {
       )
       .subscribe({
         next: (payment) => {
+          if (payment.status === 'REJECTED') {
+            this.payErrorCode.set(payment.rejectionCode);
+            this.payError.set(
+              payment.rejectionMessage ?? 'This payment was rejected by account or risk rules.',
+            );
+            return;
+          }
           this.toastService.success(
             'Payment submitted',
             `Reference ${payment.paymentReference} (${payment.status})`,
@@ -251,7 +346,11 @@ export class PayBillComponent implements OnInit {
             queryParams: { ref: payment.paymentReference },
           });
         },
-        error: (err: unknown) => this.payError.set(normalizeHttpError(err).message),
+        error: (err: unknown) => {
+          const apiErr = normalizeHttpError(err);
+          this.payError.set(apiErr.message);
+          this.payErrorCode.set(apiErr.errorCode ?? null);
+        },
       });
   }
 
@@ -292,6 +391,7 @@ export class PayBillComponent implements OnInit {
     this.quote.set(null);
     this.inquiryError.set(null);
     this.payError.set(null);
+    this.payErrorCode.set(null);
   }
 
   private rebuildDynamicForm(service: ServiceDto | null): void {
@@ -302,7 +402,15 @@ export class PayBillComponent implements OnInit {
         validators: this.buildFieldValidators(field),
       });
     }
-    this.dynamicForm.set(new FormGroup(controls));
+    const group = new FormGroup(controls);
+    group.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.quote()) {
+        this.quote.set(null);
+      }
+      this.payError.set(null);
+      this.payErrorCode.set(null);
+    });
+    this.dynamicForm.set(group);
   }
 
   private buildFieldValidators(field: FieldDto): ValidatorFn[] {

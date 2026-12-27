@@ -33,6 +33,10 @@ export class AdminAccountsApiService {
     return this.http.get<PagedAccountsResponse>(this.baseUrl, { params });
   }
 
+  getAccount(userId: string): Observable<AccountDetails> {
+    return this.http.get<AccountDetails>(`${this.baseUrl}/${encodeURIComponent(userId)}`);
+  }
+
   provisionAccount(request: ProvisionAccountRequest): Observable<AccountDetails> {
     return this.http.post<AccountDetails>(this.baseUrl, request);
   }

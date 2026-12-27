@@ -11,8 +11,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
   LedgerEntryType,
   TopUpMethod,
@@ -26,6 +26,7 @@ import {
   ToastService,
   WalletApiService,
 } from '../../core/services';
+import { CustomerPickerComponent } from '../../shared/components/customer-picker/customer-picker.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -35,6 +36,7 @@ import {
 } from '../../shared/components/select-field/select-field.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
+import { ShortIdPipe, isLookupablePaymentRef } from '../../shared/pipes/short-id.pipe';
 
 const LEDGER_ENTRY_TYPES: readonly LedgerEntryType[] = [
   'TOP_UP',
@@ -58,12 +60,15 @@ const PAGE_SIZE = 10;
   imports: [
     DatePipe,
     ReactiveFormsModule,
+    RouterLink,
     PageHeaderComponent,
     SelectFieldComponent,
+    CustomerPickerComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
     EgpCurrencyPipe,
+    ShortIdPipe,
   ],
   templateUrl: './wallet.component.html',
 })
@@ -95,12 +100,15 @@ export class WalletComponent implements OnInit {
 
   protected readonly user = this.authService.currentUser;
   protected readonly isAgent = computed(() => this.authService.userRole() === 'AGENT');
+  protected readonly dailyLimit = computed(() =>
+    this.user()?.verificationLevel === 'VERIFIED' ? 30000 : 5000,
+  );
+  protected readonly isLookupableRef = isLookupablePaymentRef;
   protected readonly methodOptions = computed<readonly SelectOption[]>(() => {
-    const base: SelectOption[] = [{ value: 'CARD_SIMULATED', label: 'Simulated Card' }];
     if (this.isAgent()) {
-      base.push({ value: 'AGENT_CASH', label: 'Agent Cash Deposit' });
+      return [{ value: 'AGENT_CASH', label: 'Agent Cash Deposit' }];
     }
-    return base;
+    return [{ value: 'CARD_SIMULATED', label: 'Simulated Card' }];
   });
 
   protected readonly wallet = signal<WalletResponse | null>(null);
@@ -133,7 +141,27 @@ export class WalletComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.isAgent()) {
+      this.topUpForm.controls.method.setValue('AGENT_CASH');
+      this.topUpForm.controls.targetUserId.setValidators([Validators.required]);
+      this.topUpForm.controls.targetUserId.updateValueAndValidity();
+    }
+
     this.loadWallet();
+
+    this.searchForm.controls.query.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((rawQuery) => {
+        const q = rawQuery.trim();
+        if (q === this.searchQuery()) {
+          return;
+        }
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { q: q || null, page: null },
+          queryParamsHandling: 'merge',
+        });
+      });
 
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -210,6 +238,15 @@ export class WalletComponent implements OnInit {
     });
   }
 
+  clearFilters(): void {
+    this.searchForm.controls.query.setValue('');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { type: null, q: null, page: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   goToPage(page: number): void {
     if (page < 0) {
       return;
@@ -239,7 +276,7 @@ export class WalletComponent implements OnInit {
     }
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { modal: null },
+      queryParams: { modal: null, amount: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -247,6 +284,12 @@ export class WalletComponent implements OnInit {
   selectPreset(amount: number): void {
     this.topUpForm.controls.amount.setValue(amount);
     this.topUpForm.controls.amount.markAsDirty();
+  }
+
+  onCustomerSelected(customerId: string): void {
+    this.topUpForm.controls.targetUserId.setValue(customerId);
+    this.topUpForm.controls.targetUserId.markAsDirty();
+    this.topUpForm.controls.targetUserId.markAsTouched();
   }
 
   submitTopUp(): void {
@@ -277,7 +320,11 @@ export class WalletComponent implements OnInit {
             'Wallet topped up',
             `Added EGP ${entry.amount.toFixed(2)} (${entry.paymentReference})`,
           );
-          this.topUpForm.reset({ amount: 0, method: 'CARD_SIMULATED', targetUserId: '' });
+          this.topUpForm.reset({
+            amount: 0,
+            method: this.isAgent() ? 'AGENT_CASH' : 'CARD_SIMULATED',
+            targetUserId: '',
+          });
           this.topUpSubmitting.set(false);
           this.closeTopUpModal();
           this.loadWallet();
@@ -299,7 +346,18 @@ export class WalletComponent implements OnInit {
   }
 
   private applyQueryParams(params: ParamMap): void {
-    this.isTopUpModalOpen.set(params.get('modal') === 'top-up');
+    const isModalOpen = params.get('modal') === 'top-up';
+    this.isTopUpModalOpen.set(isModalOpen);
+
+    if (isModalOpen) {
+      const amountParam = params.get('amount');
+      if (amountParam) {
+        const parsedAmount = Number(amountParam);
+        if (Number.isFinite(parsedAmount) && parsedAmount >= 1) {
+          this.topUpForm.controls.amount.setValue(parsedAmount);
+        }
+      }
+    }
 
     const rawType = params.get('type') ?? '';
     const nextType = LEDGER_ENTRY_TYPES.includes(rawType as LedgerEntryType)

@@ -5,24 +5,30 @@ import {
   DestroyRef,
   HostListener,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
+  BillerDto,
   FeeConfigView,
   FraudLimitsView,
   PromotionView,
   normalizeHttpError,
 } from '../../../core/models';
-import { AdminConfigApiService, ToastService } from '../../../core/services';
+import { AdminConfigApiService, CatalogApiService, ToastService } from '../../../core/services';
 import { ConfirmReasonDialogComponent } from '../../../shared/components/confirm-reason-dialog/confirm-reason-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import {
+  SelectFieldComponent,
+  SelectOption,
+} from '../../../shared/components/select-field/select-field.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 
 type ConfigTab = 'fees' | 'promotions' | 'fraud-limits';
@@ -35,6 +41,7 @@ type ConfigTab = 'fees' | 'promotions' | 'fraud-limits';
     DatePipe,
     ReactiveFormsModule,
     PageHeaderComponent,
+    SelectFieldComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
@@ -47,8 +54,14 @@ export class RuntimeConfigComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly adminConfigApi = inject(AdminConfigApiService);
+  private readonly catalogApi = inject(CatalogApiService, { optional: true });
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly billers = signal<BillerDto[]>([]);
+  protected readonly billerOptions = computed<readonly SelectOption[]>(() =>
+    this.billers().map((b) => ({ value: b.code, label: b.name, description: b.code })),
+  );
 
   protected readonly activeTab = signal<ConfigTab>('fees');
   protected readonly loading = signal(false);
@@ -96,9 +109,40 @@ export class RuntimeConfigComponent implements OnInit {
     reason: ['', [Validators.required, Validators.maxLength(500)]],
   });
 
+  private readonly agentRateValue = toSignal(
+    this.feeForm.controls.agentCommissionRate.valueChanges,
+    {
+      initialValue: 0.4,
+    },
+  );
+  private readonly mobileRateValue = toSignal(
+    this.feeForm.controls.mobilePercentageRate.valueChanges,
+    { initialValue: 0.015 },
+  );
+
+  protected readonly agentRatePercent = computed(() => {
+    const val = Number(this.agentRateValue());
+    return Number.isFinite(val) ? `${(val * 100).toFixed(1)}%` : '—';
+  });
+
+  protected readonly mobileRatePercent = computed(() => {
+    const val = Number(this.mobileRateValue());
+    return Number.isFinite(val) ? `${(val * 100).toFixed(2)}%` : '—';
+  });
+
   private loaded = false;
 
   ngOnInit(): void {
+    if (this.catalogApi) {
+      this.catalogApi
+        .listActiveBillers()
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          catchError(() => of([] as BillerDto[])),
+        )
+        .subscribe((list) => this.billers.set(list));
+    }
+
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.applyQueryParams(params));
@@ -184,8 +228,8 @@ export class RuntimeConfigComponent implements OnInit {
     this.editingPromoId.set(promo.id);
     this.promoForm.reset({
       billerCode: promo.billerCode,
-      startsAt: promo.startsAt,
-      endsAt: promo.endsAt,
+      startsAt: this.toDatetimeLocal(promo.startsAt),
+      endsAt: this.toDatetimeLocal(promo.endsAt),
       reason: '',
     });
     void this.router.navigate([], {
@@ -215,8 +259,8 @@ export class RuntimeConfigComponent implements OnInit {
     const raw = this.promoForm.getRawValue();
     const payload = {
       billerCode: raw.billerCode.trim().toUpperCase(),
-      startsAt: raw.startsAt.trim(),
-      endsAt: raw.endsAt.trim(),
+      startsAt: this.toIsoUtc(raw.startsAt),
+      endsAt: this.toIsoUtc(raw.endsAt),
       reason: raw.reason.trim(),
     };
     const editId = this.editingPromoId();
@@ -339,5 +383,29 @@ export class RuntimeConfigComponent implements OnInit {
       this.loaded = true;
       this.loadAll();
     }
+  }
+
+  private toDatetimeLocal(iso: string): string {
+    const trimmed = iso.trim();
+    if (!trimmed) {
+      return '';
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return trimmed.slice(0, 16);
+    }
+    return parsed.toISOString().slice(0, 16);
+  }
+
+  private toIsoUtc(value: string): string {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return '';
+    }
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+      return `${trimmed}:00Z`;
+    }
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? trimmed : parsed.toISOString();
   }
 }

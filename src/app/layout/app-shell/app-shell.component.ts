@@ -41,7 +41,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
     roles: ['CUSTOMER', 'AGENT'],
   },
   {
-    label: 'Lookup',
+    label: 'Payments',
     path: '/payments/lookup',
     icon: 'search',
     roles: ['CUSTOMER', 'AGENT', 'SUPPORT', 'ADMIN'],

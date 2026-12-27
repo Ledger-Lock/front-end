@@ -210,4 +210,23 @@ describe('ReconciliationComponent', () => {
     expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
     expect(listReportsSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('clears active filters when Clear filters is clicked', () => {
+    const { fixture, listReportsSpy } = setup({
+      initialParams: { biller: 'ELECTRO_CAIRO', date: '2026-12-18' },
+    });
+
+    const clearBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Clear filters'));
+    expect(clearBtn).toBeTruthy();
+
+    clearBtn?.click();
+    fixture.detectChanges();
+
+    expect(listReportsSpy).toHaveBeenLastCalledWith({
+      billerCode: undefined,
+      settlementDate: undefined,
+    });
+  });
 });

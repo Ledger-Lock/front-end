@@ -3,7 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AccountDetails, ApiError, NotificationView, PaymentView } from '../../../core/models';
-import { AuthService, PaymentApiService, ToastService } from '../../../core/services';
+import {
+  AuthService,
+  CatalogApiService,
+  PaymentApiService,
+  ToastService,
+} from '../../../core/services';
 import { PaymentLookupComponent } from './payment-lookup.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {
@@ -165,6 +170,23 @@ describe('PaymentLookupComponent', () => {
           },
         },
         {
+          provide: CatalogApiService,
+          useValue: {
+            listActiveBillers: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'b-1',
+                  code: 'ELECTROCO',
+                  name: 'ElectroCo',
+                  protocol: 'REST_JSON',
+                  active: true,
+                  services: [],
+                },
+              ]),
+            ),
+          },
+        },
+        {
           provide: ToastService,
           useValue: toastSpy,
         },
@@ -234,27 +256,16 @@ describe('PaymentLookupComponent', () => {
     expect(getPaymentSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('submits lookup form and shows error banner with retry on failure', () => {
+  it('shows error banner with retry and search fallback when ?ref= lookup fails', () => {
     let shouldFail = true;
     const { fixture, getPaymentSpy } = setup({
+      initialParams: { ref: 'PAY-123' },
       getPaymentByReference: () =>
         shouldFail ? throwError(() => new ApiError(404, 'Payment not found')) : of(buildPayment()),
     });
 
-    const refInput = fixture.nativeElement.querySelector(
-      'input[aria-label="Payment reference"]',
-    ) as HTMLInputElement;
-    refInput.value = 'PAY-123';
-    refInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const searchBtn = fixture.nativeElement.querySelector(
-      'button[type="submit"]',
-    ) as HTMLButtonElement;
-    searchBtn.click();
-    fixture.detectChanges();
-
     expect(fixture.nativeElement.textContent).toContain('Payment not found');
+    expect(fixture.nativeElement.textContent).toContain('Search matching payments');
     shouldFail = false;
 
     const retryBtn = Array.from(
@@ -358,6 +369,39 @@ describe('PaymentLookupComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.componentInstance['searchForm'].controls.reference.value).toBe('LL-QUEUE-1');
+    expect(fixture.nativeElement.textContent).toContain('PAY-123');
+  });
+
+  it('clears selected payment and returns to queue when Back to all payments is clicked', () => {
+    const { fixture } = setup({
+      initialParams: { ref: 'PAY-123' },
+    });
+
+    const backBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Back to all payments'));
+    expect(backBtn).toBeTruthy();
+
+    backBtn?.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['payment']()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Recent Payments');
+  });
+
+  it('shows rejection banner when inspecting a REJECTED payment', () => {
+    const { fixture } = setup({
+      initialParams: { ref: 'PAY-123' },
+      getPaymentByReference: () =>
+        of(
+          buildPayment({
+            status: 'REJECTED',
+            rejectionCode: 'INSUFFICIENT_FUNDS',
+            rejectionMessage: 'Wallet has insufficient available funds',
+          }),
+        ),
+    });
+
+    expect(fixture.nativeElement.textContent).toContain('Wallet has insufficient available funds');
   });
 });

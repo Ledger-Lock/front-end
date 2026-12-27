@@ -86,8 +86,12 @@
       </div>
 
       <div>
-        <label for="agentCommissionRate" class="mb-1.5 block text-xs font-medium text-granite">
-          Agent Commission Rate (0..1)
+        <label
+          for="agentCommissionRate"
+          class="mb-1.5 flex items-center justify-between text-xs font-medium text-granite"
+        >
+          <span>Agent Commission Rate (0..1)</span>
+          <span class="font-mono text-ledger-emerald-dark">{{ agentRatePercent() }}</span>
         </label>
         <input
           id="agentCommissionRate"
@@ -99,8 +103,12 @@
       </div>
 
       <div>
-        <label for="mobilePercentageRate" class="mb-1.5 block text-xs font-medium text-granite">
-          Mobile Percentage Rate (0..1)
+        <label
+          for="mobilePercentageRate"
+          class="mb-1.5 flex items-center justify-between text-xs font-medium text-granite"
+        >
+          <span>Mobile Percentage Rate (0..1)</span>
+          <span class="font-mono text-ledger-emerald-dark">{{ mobileRatePercent() }}</span>
         </label>
         <input
           id="mobilePercentageRate"
@@ -434,37 +442,45 @@
       <form [formGroup]="promoForm" (ngSubmit)="submitPromo()" class="space-y-4">
         <div>
           <label for="promoBiller" class="mb-1.5 block text-xs font-medium text-granite">
-            Biller Code
+            Biller
           </label>
-          <input
-            id="promoBiller"
-            type="text"
-            formControlName="billerCode"
-            placeholder="ELECTROCO"
-            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase"
-          />
+          @if (billerOptions().length > 0) {
+            <ll-select-field
+              inputId="promoBiller"
+              ariaLabel="Select biller"
+              formControlName="billerCode"
+              [options]="billerOptions()"
+              placeholder="Select biller..."
+            />
+          } @else {
+            <input
+              id="promoBiller"
+              type="text"
+              formControlName="billerCode"
+              placeholder="ELECTROCO"
+              class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase"
+            />
+          }
         </div>
         <div>
           <label for="promoStartsAt" class="mb-1.5 block text-xs font-medium text-granite">
-            Starts At (ISO-8601 UTC)
+            Starts At (UTC)
           </label>
           <input
             id="promoStartsAt"
-            type="text"
+            type="datetime-local"
             formControlName="startsAt"
-            placeholder="2026-12-18T00:00:00Z"
             class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
           />
         </div>
         <div>
           <label for="promoEndsAt" class="mb-1.5 block text-xs font-medium text-granite">
-            Ends At (ISO-8601 UTC)
+            Ends At (UTC)
           </label>
           <input
             id="promoEndsAt"
-            type="text"
+            type="datetime-local"
             formControlName="endsAt"
-            placeholder="2026-12-25T23:59:59Z"
             class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
           />
         </div>

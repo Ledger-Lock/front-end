@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  CustomerLookupItem,
   LedgerEntryResponse,
   TopUpRequest,
   WalletResponse,
@@ -14,6 +15,12 @@ import {
 export class WalletApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/v1/wallets`;
+  private readonly accountsUrl = `${environment.apiBaseUrl}/api/v1/accounts`;
+
+  searchCustomers(query: string): Observable<CustomerLookupItem[]> {
+    const params = new HttpParams().set('query', query.trim());
+    return this.http.get<CustomerLookupItem[]>(`${this.accountsUrl}/customers`, { params });
+  }
 
   getMyWallet(): Observable<WalletResponse> {
     return this.http.get<WalletResponse>(`${this.baseUrl}/me`);

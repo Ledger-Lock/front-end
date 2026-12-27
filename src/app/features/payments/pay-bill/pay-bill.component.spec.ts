@@ -15,6 +15,7 @@ import {
   IdempotencyService,
   PaymentApiService,
   ToastService,
+  WalletApiService,
 } from '../../../core/services';
 import { PayBillComponent } from './pay-bill.component';
 
@@ -113,6 +114,7 @@ describe('PayBillComponent', () => {
       executePayment?: (
         ...args: Parameters<PaymentApiService['executePayment']>
       ) => ReturnType<PaymentApiService['executePayment']>;
+      availableBalance?: number;
     } = {},
   ) {
     const userSignal = signal<AccountDetails | null>(options.user ?? buildUser());
@@ -124,6 +126,14 @@ describe('PayBillComponent', () => {
     const listActiveBillersSpy = vi.fn(options.listActiveBillers ?? (() => of(buildBillers())));
     const inquireSpy = vi.fn(options.inquire ?? (() => of(buildQuote())));
     const executePaymentSpy = vi.fn(options.executePayment ?? (() => of(buildPaymentView())));
+    const getMyWalletSpy = vi.fn(() =>
+      of({
+        walletId: 'w-1',
+        currency: 'EGP',
+        availableBalance: options.availableBalance ?? 1000,
+        heldBalance: 0,
+      }),
+    );
     const toastSpy = {
       success: vi.fn(),
       error: vi.fn(),
@@ -156,6 +166,13 @@ describe('PayBillComponent', () => {
         {
           provide: PaymentApiService,
           useValue: { inquire: inquireSpy, executePayment: executePaymentSpy },
+        },
+        {
+          provide: WalletApiService,
+          useValue: {
+            getMyWallet: getMyWalletSpy,
+            searchCustomers: vi.fn(() => of([])),
+          },
         },
         {
           provide: IdempotencyService,
@@ -348,5 +365,89 @@ describe('PayBillComponent', () => {
       '[data-testid="service-category-badge"]',
     ) as HTMLElement;
     expect(categoryBadge.textContent).toContain('Water');
+  });
+
+  it('shows proactive insufficient balance warning and top-up link when quote exceeds available balance', () => {
+    const { fixture } = setup({ availableBalance: 50 });
+
+    const meterInput = fixture.nativeElement.querySelector(
+      '#field-meterNumber',
+    ) as HTMLInputElement;
+    meterInput.value = '12345678';
+    meterInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const inquireBtn = fixture.nativeElement.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
+    inquireBtn.click();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Insufficient available balance');
+    expect(text).toContain('Top Up EGP 155.00');
+
+    const payBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Pay Now')) as HTMLButtonElement;
+    expect(payBtn.disabled).toBe(true);
+  });
+
+  it('shows friendly rejection message and top-up CTA when executePayment returns 422 INSUFFICIENT_FUNDS', () => {
+    const { fixture } = setup({
+      availableBalance: 500,
+      executePayment: () =>
+        throwError(
+          () =>
+            new ApiError(
+              422,
+              'Your available wallet balance is too low to cover this payment and its service fee.',
+              { errorCode: 'INSUFFICIENT_FUNDS' },
+            ),
+        ),
+    });
+
+    const meterInput = fixture.nativeElement.querySelector(
+      '#field-meterNumber',
+    ) as HTMLInputElement;
+    meterInput.value = '12345678';
+    meterInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const payBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Pay Now')) as HTMLButtonElement;
+    payBtn.click();
+    fixture.detectChanges();
+
+    const alertText = fixture.nativeElement.querySelector('[role="alert"]')?.textContent ?? '';
+    expect(alertText).toContain('too low');
+    expect(fixture.nativeElement.textContent).toContain('Top Up Wallet');
+  });
+
+  it('requires agent to select a customer via customer picker before paying', () => {
+    const { fixture } = setup({
+      user: buildUser({ role: 'AGENT' }),
+    });
+
+    const meterInput = fixture.nativeElement.querySelector(
+      '#field-meterNumber',
+    ) as HTMLInputElement;
+    meterInput.value = '12345678';
+    meterInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('input[aria-label="Search customer"]')).toBeTruthy();
+
+    const payBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((b) => b.textContent?.includes('Pay Now')) as HTMLButtonElement;
+    expect(payBtn.disabled).toBe(true);
   });
 });

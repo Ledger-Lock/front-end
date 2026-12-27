@@ -3,15 +3,23 @@
   title="Pay a Bill"
   subtitle="Select a biller service, inquire the live amount and fee quote, and settle idempotently."
 >
-  <button
-    type="button"
-    (click)="copyIdempotencyKey()"
-    class="btn-outlined-pill min-h-11 px-4 font-mono text-xs"
-    aria-label="Copy idempotency key"
-  >
-    <ll-icon name="copy" [size]="14" />
-    <span>Copy Idempotency Key</span>
-  </button>
+  @if (wallet(); as w) {
+    <div
+      class="inline-flex min-h-11 items-center gap-3 rounded-full border border-dust-taupe bg-lifted-cream px-4 text-xs"
+    >
+      <span class="text-granite">Available:</span>
+      <span class="font-mono font-semibold text-ink-black tabular-nums">
+        {{ w.availableBalance | egpCurrency }}
+      </span>
+      <a
+        routerLink="/wallet"
+        [queryParams]="{ modal: 'top-up' }"
+        class="font-medium text-ledger-emerald-dark hover:underline"
+      >
+        + Top Up
+      </a>
+    </div>
+  }
 </ll-page-header>
 
 @if (catalogError(); as cErr) {
@@ -54,12 +62,32 @@
         Enter biller &amp; account details
       </h2>
 
-      <div class="mt-6 grid gap-5 sm:grid-cols-2">
+      <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        @for (pill of categoryPills; track pill.value) {
+          <button
+            type="button"
+            (click)="selectCategoryFilter(pill.value)"
+            class="min-h-9 rounded-full px-3.5 text-xs font-medium transition-colors"
+            [class.bg-ink-black]="categoryFilter() === pill.value"
+            [class.text-canvas-cream]="categoryFilter() === pill.value"
+            [class.border]="categoryFilter() !== pill.value"
+            [class.border-dust-taupe]="categoryFilter() !== pill.value"
+            [class.bg-white]="categoryFilter() !== pill.value"
+            [class.text-ink-black]="categoryFilter() !== pill.value"
+          >
+            {{ pill.label }}
+          </button>
+        }
+      </div>
+
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
         <div>
           <span class="block text-sm font-medium text-ink-black">Biller</span>
           <div class="mt-2">
             <ll-select-field
               ariaLabel="Select biller"
+              [searchable]="true"
+              searchPlaceholder="Search biller..."
               [options]="billerOptions()"
               [value]="selectedBillerCode()"
               (valueChange)="onBillerChange($event)"
@@ -72,6 +100,8 @@
           <div class="mt-2">
             <ll-select-field
               ariaLabel="Select service"
+              [searchable]="true"
+              searchPlaceholder="Search service..."
               [options]="serviceOptions()"
               [value]="selectedServiceCode()"
               (valueChange)="onServiceChange($event)"
@@ -194,39 +224,64 @@
 
           @if (isAgent()) {
             <div class="pt-2">
-              <label for="agent-payer-id" class="block text-xs font-medium text-ink-black">
-                Payer customer UUID (optional for agent)
-              </label>
-              <input
-                id="agent-payer-id"
-                aria-label="Payer user UUID"
-                type="text"
-                [value]="agentPayerUserId()"
-                (input)="onAgentPayerChange($event)"
-                placeholder="Defaults to your agent account"
-                class="mt-1.5 w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-xs text-ink-black focus:border-ink-black focus:outline-none"
+              <ll-customer-picker
+                inputId="agent-payer-id"
+                label="Paying customer (required)"
+                placeholder="Search customer by name, phone, or email..."
+                (customerSelected)="onAgentCustomerSelected($event)"
               />
             </div>
           }
 
-          <div class="rounded-[16px] border border-dust-taupe/60 bg-white px-4 py-3 text-xs">
-            <span class="text-granite">Idempotency Key</span>
-            <div class="mt-0.5 truncate font-mono text-ink-black">{{ idempotencyKey() }}</div>
-          </div>
+          @if (shortfallAmount(); as shortfall) {
+            <div
+              role="status"
+              class="rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            >
+              <div class="font-medium">Insufficient available balance</div>
+              <p class="mt-1 text-xs text-amber-900">
+                You need <span class="font-mono font-semibold">EGP {{ shortfall }}</span> more in
+                your wallet to pay this bill.
+              </p>
+              <a
+                routerLink="/wallet"
+                [queryParams]="{ modal: 'top-up', amount: shortfall }"
+                class="btn-ink-pill mt-3 inline-flex min-h-9 px-4 text-xs"
+              >
+                <ll-icon name="plus" [size]="14" />
+                <span>Top Up EGP {{ shortfall }}</span>
+              </a>
+            </div>
+          }
 
           @if (payError(); as pErr) {
             <div
               role="alert"
               class="rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
             >
-              {{ pErr }}
+              <p>{{ pErr }}</p>
+              @if (hasInsufficientFundsError() && !shortfallAmount()) {
+                <a
+                  routerLink="/wallet"
+                  [queryParams]="{ modal: 'top-up' }"
+                  class="btn-outlined-pill mt-3 inline-flex min-h-9 px-4 text-xs"
+                >
+                  <ll-icon name="plus" [size]="14" />
+                  <span>Top Up Wallet</span>
+                </a>
+              }
             </div>
           }
 
           <button
             type="button"
             (click)="executePayment()"
-            [disabled]="paying() || authService.isBlocked()"
+            [disabled]="
+              paying() ||
+              authService.isBlocked() ||
+              shortfallAmount() !== null ||
+              (isAgent() && !agentPayerUserId().trim())
+            "
             class="btn-ink-pill min-h-11 w-full justify-center text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             @if (paying()) {
@@ -236,6 +291,20 @@
               <ll-icon name="check" [size]="16" />
             }
           </button>
+
+          <div class="flex items-center justify-between pt-1 text-xs text-granite">
+            <span>Duplicate-payment protection active</span>
+            <button
+              type="button"
+              (click)="copyIdempotencyKey()"
+              aria-label="Copy idempotency key"
+              [title]="idempotencyKey()"
+              class="inline-flex items-center gap-1 font-mono text-xs text-granite transition-colors hover:text-ink-black"
+            >
+              <span>{{ idempotencyKey() | shortId }}</span>
+              <ll-icon name="copy" [size]="12" />
+            </button>
+          </div>
         </div>
       } @else {
         <div class="mt-6">

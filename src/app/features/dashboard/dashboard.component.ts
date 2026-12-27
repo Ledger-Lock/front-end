@@ -3,13 +3,21 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import { LedgerEntryResponse, WalletResponse, normalizeHttpError } from '../../core/models';
+import {
+  LedgerEntryResponse,
+  LedgerEntryType,
+  WalletResponse,
+  normalizeHttpError,
+} from '../../core/models';
 import { AuthService, ToastService, WalletApiService } from '../../core/services';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
+import { ShortIdPipe, isLookupablePaymentRef } from '../../shared/pipes/short-id.pipe';
+
+const CREDIT_ENTRY_TYPES = new Set<LedgerEntryType>(['TOP_UP', 'REFUND', 'AGENT_COMMISSION']);
 
 @Component({
   selector: 'll-dashboard',
@@ -19,6 +27,7 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
     RouterLink,
     PageHeaderComponent,
     EgpCurrencyPipe,
+    ShortIdPipe,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
@@ -75,14 +84,20 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  protected copyUserId(userId: string): void {
+  protected readonly isLookupableRef = isLookupablePaymentRef;
+
+  protected isCreditEntry(type: LedgerEntryType): boolean {
+    return CREDIT_ENTRY_TYPES.has(type);
+  }
+
+  protected copyText(value: string, label: string): void {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(userId).then(
-        () => this.toastService.success('Copied', 'Account UUID copied to clipboard.'),
-        () => this.toastService.info('Account UUID', userId),
+      void navigator.clipboard.writeText(value).then(
+        () => this.toastService.success('Copied', `${label} copied to clipboard.`),
+        () => this.toastService.info(label, value),
       );
       return;
     }
-    this.toastService.info('Account UUID', userId);
+    this.toastService.info(label, value);
   }
 }

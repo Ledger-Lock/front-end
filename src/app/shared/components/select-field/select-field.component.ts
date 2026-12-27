@@ -44,14 +44,32 @@ export class SelectFieldComponent implements ControlValueAccessor {
   readonly ariaLabel = input<string | null>(null);
   readonly inputId = input<string | null>(null);
   readonly disabled = input<boolean>(false);
+  readonly searchable = input<boolean>(false);
+  readonly searchPlaceholder = input<string>('Filter options...');
 
   readonly valueChange = output<string>();
 
   protected readonly isOpen = signal(false);
   protected readonly cvaDisabled = signal(false);
   protected readonly activeValue = linkedSignal(() => this.value() ?? '');
+  protected readonly filterText = signal('');
 
   protected readonly isDisabled = computed(() => this.disabled() || this.cvaDisabled());
+  protected readonly showSearchInput = computed(
+    () => this.searchable() || this.options().length >= 6,
+  );
+  protected readonly filteredOptions = computed(() => {
+    const q = this.filterText().trim().toLowerCase();
+    if (!q) {
+      return this.options();
+    }
+    return this.options().filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q) ||
+        (opt.description?.toLowerCase().includes(q) ?? false),
+    );
+  });
 
   protected readonly selectedLabel = computed(() => {
     const current = this.activeValue();
@@ -80,7 +98,17 @@ export class SelectFieldComponent implements ControlValueAccessor {
     if (this.isDisabled()) {
       return;
     }
-    this.isOpen.update((open) => !open);
+    this.isOpen.update((open) => {
+      const next = !open;
+      if (!next) {
+        this.filterText.set('');
+      }
+      return next;
+    });
+  }
+
+  onFilterInput(event: Event): void {
+    this.filterText.set((event.target as HTMLInputElement).value);
   }
 
   selectOption(option: SelectOption): void {
@@ -91,6 +119,7 @@ export class SelectFieldComponent implements ControlValueAccessor {
     this.onChange?.(option.value);
     this.onTouched?.();
     this.valueChange.emit(option.value);
+    this.filterText.set('');
     this.isOpen.set(false);
   }
 
@@ -114,6 +143,7 @@ export class SelectFieldComponent implements ControlValueAccessor {
   }
 
   private closeMenu(): void {
+    this.filterText.set('');
     this.isOpen.set(false);
     this.onTouched?.();
   }

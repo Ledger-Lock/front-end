@@ -73,3 +73,12 @@ export interface AccountSearchQuery {
   page?: number;
   size?: number;
 }
+
+export interface CustomerLookupItem {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  verificationLevel: VerificationLevel;
+  active: boolean;
+}

@@ -7,18 +7,11 @@
       : 'Track your available balance, daily payment limits, and recent account activity.'
   "
 >
-  @if (user(); as current) {
-    <button
-      type="button"
-      (click)="copyUserId(current.id)"
-      class="btn-outlined-pill min-h-11 px-4 text-xs font-mono"
-      aria-label="Copy account UUID"
-    >
-      <ll-icon name="copy" [size]="14" />
-      <span>Copy ID</span>
-    </button>
-  }
   @if (!isOpsRole()) {
+    <a routerLink="/payments/pay" class="btn-outlined-pill min-h-11 px-5 text-sm">
+      <ll-icon name="receipt" [size]="16" />
+      <span>Pay a Bill</span>
+    </a>
     <a routerLink="/wallet" [queryParams]="{ modal: 'top-up' }" class="btn-ink-pill min-h-11">
       <ll-icon name="plus" [size]="16" />
       <span>Top Up</span>
@@ -91,6 +84,40 @@
         </p>
         <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
           <span>Configure Catalog</span>
+          <ll-icon name="arrow-right" [size]="15" />
+        </span>
+      </a>
+
+      <a
+        routerLink="/admin/daily-totals"
+        class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+      >
+        <span class="eyebrow-label">Reporting</span>
+        <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">
+          Daily Financial Totals
+        </h2>
+        <p class="mt-2 text-sm text-granite">
+          Review daily payment volume, fees earned, agent commissions, and per-biller totals.
+        </p>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+          <span>View Totals</span>
+          <ll-icon name="arrow-right" [size]="15" />
+        </span>
+      </a>
+
+      <a
+        routerLink="/admin/config"
+        class="surface-stadium group border border-dust-taupe/70 bg-lifted-cream p-7 transition-transform hover:-translate-y-0.5 card-halo"
+      >
+        <span class="eyebrow-label">Policy</span>
+        <h2 class="mt-3 text-xl font-medium tracking-[-0.01em] text-ink-black">
+          Runtime Configuration
+        </h2>
+        <p class="mt-2 text-sm text-granite">
+          Manage fee rules, promotional fee-waiver windows, and fraud velocity limits.
+        </p>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-black">
+          <span>Open Config</span>
           <ll-icon name="arrow-right" [size]="15" />
         </span>
       </a>
@@ -229,13 +256,38 @@
                     <ll-status-badge [status]="entry.type" />
                   </td>
                   <td class="px-5 py-3.5 font-mono text-xs text-ink-black">
-                    {{ entry.paymentReference }}
+                    <div class="flex items-center gap-1.5">
+                      @if (isLookupableRef(entry.paymentReference)) {
+                        <a
+                          routerLink="/payments/lookup"
+                          [queryParams]="{ ref: entry.paymentReference }"
+                          [title]="entry.paymentReference"
+                          class="font-medium text-ledger-emerald-dark hover:underline"
+                        >
+                          {{ entry.paymentReference | shortId }}
+                        </a>
+                      } @else {
+                        <span [title]="entry.paymentReference">
+                          {{ entry.paymentReference | shortId }}
+                        </span>
+                      }
+                      <button
+                        type="button"
+                        (click)="copyText(entry.paymentReference, 'Reference')"
+                        [attr.aria-label]="'Copy reference ' + entry.paymentReference"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite transition-colors hover:bg-canvas-cream hover:text-ink-black"
+                      >
+                        <ll-icon name="copy" [size]="12" />
+                      </button>
+                    </div>
                   </td>
                   <td class="px-5 py-3.5 text-granite">{{ entry.reason }}</td>
                   <td
-                    class="tabular-nums px-5 py-3.5 text-right font-mono font-medium text-ink-black"
+                    class="tabular-nums px-5 py-3.5 text-right font-mono font-medium"
+                    [class.text-ledger-emerald-dark]="isCreditEntry(entry.type)"
+                    [class.text-ink-black]="!isCreditEntry(entry.type)"
                   >
-                    {{ entry.amount | egpCurrency }}
+                    {{ isCreditEntry(entry.type) ? '+' : '' }}{{ entry.amount | egpCurrency }}
                   </td>
                   <td class="tabular-nums px-5 py-3.5 text-right font-mono text-charcoal">
                     {{ entry.availableAfter | egpCurrency }}
