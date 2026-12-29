@@ -1,0 +1,129 @@
+<section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+  <span class="eyebrow-label">Step 2 · Quote &amp; Settle</span>
+  <h2 class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black">Payment summary</h2>
+
+  @if (quote(); as q) {
+    <div class="mt-6 space-y-4">
+      <div class="rounded-[20px] bg-canvas-cream p-5">
+        <div class="flex items-center justify-between gap-2 text-xs text-granite">
+          <span>Customer / Account</span>
+          <ll-status-badge status="FUNDS_HELD" label="QUOTE READY" />
+        </div>
+        <div class="mt-1.5 text-base font-medium text-ink-black">{{ q.customerName }}</div>
+        <div class="mt-0.5 font-mono text-xs text-granite">Ref: {{ q.billReference }}</div>
+      </div>
+
+      <div class="space-y-2.5 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-granite">Bill amount</span>
+          <span class="font-medium text-ink-black tabular-nums">
+            {{ q.billAmount | egpCurrency }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-granite">Service fee</span>
+          <span class="font-medium text-ink-black tabular-nums">
+            {{ q.serviceFee | egpCurrency }}
+          </span>
+        </div>
+        <div
+          class="flex items-center justify-between border-t border-dust-taupe/70 pt-3 text-base font-semibold text-ink-black"
+        >
+          <span>Total debit</span>
+          <span class="tabular-nums">{{ q.totalAmount | egpCurrency }}</span>
+        </div>
+      </div>
+
+      @if (isAgent()) {
+        <div class="pt-2">
+          <ll-customer-picker
+            inputId="agent-payer-id"
+            label="Paying customer (required)"
+            placeholder="Search customer by name, phone, or email..."
+            (customerSelected)="agentCustomerSelected.emit($event)"
+          />
+        </div>
+      }
+
+      @if (shortfallAmount(); as shortfall) {
+        <output
+          class="block rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <div class="font-medium">Insufficient available balance</div>
+          <p class="mt-1 text-xs text-amber-900">
+            You need <span class="font-mono font-semibold">EGP {{ shortfall }}</span> more in your
+            wallet to pay this bill.
+          </p>
+          <a
+            routerLink="/wallet"
+            [queryParams]="{ modal: 'top-up', amount: shortfall }"
+            class="btn-ink-pill mt-3 inline-flex min-h-9 px-4 text-xs"
+          >
+            <ll-icon name="plus" [size]="14" />
+            <span>Top Up EGP {{ shortfall }}</span>
+          </a>
+        </output>
+      }
+
+      @if (payError(); as pErr) {
+        <div
+          role="alert"
+          class="rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+        >
+          <p>{{ pErr }}</p>
+          @if (hasInsufficientFundsError() && !shortfallAmount()) {
+            <a
+              routerLink="/wallet"
+              [queryParams]="{ modal: 'top-up' }"
+              class="btn-outlined-pill mt-3 inline-flex min-h-9 px-4 text-xs"
+            >
+              <ll-icon name="plus" [size]="14" />
+              <span>Top Up Wallet</span>
+            </a>
+          }
+        </div>
+      }
+
+      <button
+        type="button"
+        (click)="payClicked.emit()"
+        [disabled]="
+          paying() ||
+          isBlocked() ||
+          shortfallAmount() !== null ||
+          (isAgent() && !agentPayerUserId().trim())
+        "
+        class="btn-ink-pill min-h-11 w-full justify-center text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        @if (paying()) {
+          <span>Settling payment...</span>
+        } @else {
+          <span>Pay Now</span>
+          <ll-icon name="check" [size]="16" />
+        }
+      </button>
+
+      <div class="flex items-center justify-between pt-1 text-xs text-granite">
+        <span>Duplicate-payment protection active</span>
+        <button
+          type="button"
+          (click)="idempotencyKeyCopied.emit()"
+          aria-label="Copy idempotency key"
+          [title]="idempotencyKey()"
+          class="inline-flex items-center gap-1 font-mono text-xs text-granite transition-colors hover:text-ink-black"
+        >
+          <span>{{ idempotencyKey() | shortId }}</span>
+          <ll-icon name="copy" [size]="12" />
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="mt-6">
+      <ll-empty-state
+        icon="receipt"
+        title="No quote yet"
+        description="Complete the bill inquiry form to view the exact bill amount, fee, and total before paying."
+      />
+    </div>
+  }
+</section>

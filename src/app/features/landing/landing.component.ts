@@ -2,10 +2,10 @@ import { Component, HostListener, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { AuthService } from '../../core/services';
-import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
-import { IconComponent } from '../../shared/components/icon/icon.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { AuthService } from '@ledger-lock/core/services';
+import { BrandLogoComponent } from '@ledger-lock/shared';
+import { IconComponent } from '@ledger-lock/shared';
+import { StatusBadgeComponent } from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-landing',

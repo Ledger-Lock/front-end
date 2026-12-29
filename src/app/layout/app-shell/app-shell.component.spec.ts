@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AccountDetails } from '../../core/models';
-import { AuthService } from '../../core/services';
+import { AccountDetails } from '@ledger-lock/core/models';
+import { AuthService } from '@ledger-lock/core/services';
 import { AppShellComponent } from './app-shell.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {

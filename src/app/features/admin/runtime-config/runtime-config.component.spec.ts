@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
-import { PromotionView } from '../../../core/models';
-import { AdminConfigApiService, CatalogApiService, ToastService } from '../../../core/services';
+import { PromotionView } from '@ledger-lock/core/models';
+import { AdminConfigApiService, CatalogApiService, ToastService } from '@ledger-lock/core/services';
 import { RuntimeConfigComponent } from './runtime-config.component';
 
 describe('RuntimeConfigComponent', () => {

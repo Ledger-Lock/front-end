@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards/auth.guard';
-import { roleGuard } from './core/guards/role.guard';
+import { authGuard } from '@ledger-lock/core/guards/auth.guard';
+import { roleGuard } from '@ledger-lock/core/guards/role.guard';
+import { AUTH_ROUTES } from './features/auth/auth.routes';
 
 export const routes: Routes = [
   {
@@ -9,18 +10,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/landing/landing.component').then((m) => m.LandingComponent),
   },
-  {
-    path: 'login',
-    canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
-  },
-  {
-    path: 'register',
-    canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
-  },
+  ...AUTH_ROUTES,
   {
     path: '',
     canActivate: [authGuard],
@@ -39,17 +29,9 @@ export const routes: Routes = [
           import('./features/wallet/wallet.component').then((m) => m.WalletComponent),
       },
       {
-        path: 'payments/pay',
-        canActivate: [roleGuard('CUSTOMER', 'AGENT')],
-        loadComponent: () =>
-          import('./features/payments/pay-bill/pay-bill.component').then((m) => m.PayBillComponent),
-      },
-      {
-        path: 'payments/lookup',
-        loadComponent: () =>
-          import('./features/payments/payment-lookup/payment-lookup.component').then(
-            (m) => m.PaymentLookupComponent,
-          ),
+        path: 'payments',
+        loadChildren: () =>
+          import('./features/payments/payments.routes').then((m) => m.PAYMENTS_ROUTES),
       },
       {
         path: 'support/accounts',
@@ -68,28 +50,9 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'admin/billers',
+        path: 'admin',
         canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/biller-catalog/biller-catalog.component').then(
-            (m) => m.BillerCatalogComponent,
-          ),
-      },
-      {
-        path: 'admin/daily-totals',
-        canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/daily-totals/daily-totals.component').then(
-            (m) => m.DailyTotalsComponent,
-          ),
-      },
-      {
-        path: 'admin/config',
-        canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/runtime-config/runtime-config.component').then(
-            (m) => m.RuntimeConfigComponent,
-          ),
+        loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
       },
     ],
   },

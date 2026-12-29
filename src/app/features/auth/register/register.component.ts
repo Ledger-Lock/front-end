@@ -4,15 +4,15 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, switchMap } from 'rxjs';
-import { normalizeHttpError } from '../../../core/models';
-import { AuthService, ToastService } from '../../../core/services';
-import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { normalizeHttpError } from '@ledger-lock/core/models';
+import { AuthService, ToastService } from '@ledger-lock/core/services';
+import { BrandLogoComponent } from '@ledger-lock/shared';
+import { IconComponent } from '@ledger-lock/shared';
 import {
   PASSWORD_RULES,
   passwordsMatchValidator,
   strongPasswordValidator,
-} from '../../../shared/validators/password.validators';
+} from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-register',

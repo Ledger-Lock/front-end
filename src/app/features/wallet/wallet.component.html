@@ -18,396 +18,47 @@
   </button>
 </ll-page-header>
 
-<!-- Wallet Balance Summary -->
-@if (walletError(); as wErr) {
-  <div
-    role="alert"
-    class="surface-stadium mb-8 flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
-  >
-    <div>
-      <h2 class="font-semibold">Unable to load wallet balances</h2>
-      <p class="mt-1 text-sm text-rose-900">{{ wErr }}</p>
-    </div>
-    <button type="button" (click)="loadWallet()" class="btn-outlined-pill min-h-11 px-4 text-sm">
-      <ll-icon name="refresh" [size]="15" />
-      <span>Retry</span>
-    </button>
-  </div>
-} @else {
-  <section class="mb-10 grid gap-6 md:grid-cols-3">
-    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
-      <span class="eyebrow-label">Available Balance</span>
-      @if (walletLoading()) {
-        <div class="mt-4 h-9 w-44 animate-pulse rounded-lg bg-dust-taupe/50"></div>
-      } @else {
-        <div class="mt-3 text-3xl font-medium tracking-[-0.02em] text-ink-black tabular-nums">
-          {{ wallet()?.availableBalance ?? 0 | egpCurrency }}
-        </div>
-      }
-      <p class="mt-2 text-xs text-granite">Immediately spendable for bill payments.</p>
-    </div>
+<ll-wallet-balance-cards
+  [wallet]="wallet()"
+  [loading]="walletLoading()"
+  [error]="walletError()"
+  [dailyLimit]="dailyLimit()"
+  [verificationLevel]="user()?.verificationLevel ?? null"
+  (retried)="loadWallet()"
+  (walletIdCopied)="copyText($event, 'Wallet ID')"
+/>
 
-    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
-      <span class="eyebrow-label">Held Balance</span>
-      @if (walletLoading()) {
-        <div class="mt-4 h-9 w-36 animate-pulse rounded-lg bg-dust-taupe/50"></div>
-      } @else {
-        <div class="mt-3 text-3xl font-medium tracking-[-0.02em] text-ink-black tabular-nums">
-          {{ wallet()?.heldBalance ?? 0 | egpCurrency }}
-        </div>
-      }
-      <p class="mt-2 text-xs text-granite">Reserved while biller settlements finalize.</p>
-    </div>
+<ll-wallet-ledger-table
+  [searchForm]="searchForm"
+  [entryTypeOptions]="entryTypeOptions"
+  [sortOptions]="sortOptions"
+  [typeFilter]="typeFilter()"
+  [searchQuery]="searchQuery()"
+  [sortOrder]="sortOrder()"
+  [ledgerPage]="ledgerPage()"
+  [loading]="ledgerLoading()"
+  [error]="ledgerError()"
+  [isBlocked]="authService.isBlocked()"
+  (searchSubmitted)="onSearchSubmit()"
+  (typeChanged)="onTypeChange($event)"
+  (sortChanged)="onSortChange($event)"
+  (filtersCleared)="clearFilters()"
+  (retried)="loadTransactions()"
+  (topUpRequested)="openTopUpModal()"
+  (pageChanged)="goToPage($event)"
+  (referenceCopied)="copyText($event, 'Payment reference')"
+/>
 
-    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
-      <div class="flex items-center justify-between gap-2">
-        <span class="eyebrow-label">Daily Payment Limit</span>
-        @if (user(); as current) {
-          <ll-status-badge [status]="current.verificationLevel" />
-        }
-      </div>
-      @if (walletLoading()) {
-        <div class="mt-4 h-9 w-40 animate-pulse rounded-lg bg-dust-taupe/50"></div>
-      } @else {
-        <div class="mt-3 text-3xl font-medium tracking-[-0.02em] text-ink-black tabular-nums">
-          {{ dailyLimit() | egpCurrency }}
-        </div>
-      }
-      @if (wallet(); as w) {
-        <div class="mt-2 flex items-center gap-1.5 text-xs text-granite">
-          <span>{{ w.currency }} · Account</span>
-          <button
-            type="button"
-            (click)="copyText(w.walletId, 'Wallet ID')"
-            aria-label="Copy wallet ID"
-            [title]="w.walletId"
-            class="inline-flex items-center gap-1 font-mono text-xs text-granite transition-colors hover:text-ink-black"
-          >
-            <span>{{ w.walletId | shortId }}</span>
-            <ll-icon name="copy" [size]="11" />
-          </button>
-        </div>
-      }
-    </div>
-  </section>
-}
-
-<!-- Immutable Ledger History -->
-<section>
-  <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <h2 class="text-xl font-medium tracking-[-0.01em] text-ink-black">Ledger History</h2>
-      <p class="mt-0.5 text-sm text-granite">
-        Every balance movement is recorded as an immutable ledger entry.
-      </p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      <form [formGroup]="searchForm" (ngSubmit)="onSearchSubmit()" class="flex items-center gap-2">
-        <input
-          aria-label="Search ledger by reference or reason"
-          type="text"
-          formControlName="query"
-          placeholder="Search reference or reason..."
-          class="w-52 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-sm text-ink-black focus:border-ink-black focus:outline-none"
-        />
-        <button type="submit" class="btn-outlined-pill min-h-10 px-4 text-xs">Search</button>
-      </form>
-
-      <div class="w-52">
-        <ll-select-field
-          ariaLabel="Filter by entry type"
-          [options]="entryTypeOptions"
-          [value]="typeFilter()"
-          (valueChange)="onTypeChange($event)"
-        />
-      </div>
-
-      <div class="w-44">
-        <ll-select-field
-          ariaLabel="Sort ledger entries"
-          [options]="sortOptions"
-          [value]="sortOrder()"
-          (valueChange)="onSortChange($event)"
-        />
-      </div>
-
-      @if (typeFilter() || searchQuery()) {
-        <button
-          type="button"
-          (click)="clearFilters()"
-          class="btn-outlined-pill min-h-10 px-3.5 text-xs"
-        >
-          Clear
-        </button>
-      }
-    </div>
-  </div>
-
-  @if (ledgerError(); as lErr) {
-    <div
-      role="alert"
-      class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
-    >
-      <div>
-        <h3 class="font-semibold">Unable to load ledger history</h3>
-        <p class="mt-1 text-sm text-rose-900">{{ lErr }}</p>
-      </div>
-      <button
-        type="button"
-        (click)="loadTransactions()"
-        class="btn-outlined-pill min-h-11 px-4 text-sm"
-      >
-        <ll-icon name="refresh" [size]="15" />
-        <span>Retry</span>
-      </button>
-    </div>
-  } @else if (ledgerLoading()) {
-    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-6 card-halo">
-      <div class="space-y-4">
-        @for (row of [1, 2, 3, 4]; track row) {
-          <div class="h-12 animate-pulse rounded-2xl bg-dust-taupe/40"></div>
-        }
-      </div>
-    </div>
-  } @else if (ledgerPage(); as pageData) {
-    @if (pageData.items.length === 0) {
-      <ll-empty-state
-        icon="receipt"
-        title="No ledger entries found"
-        description="Adjust your entry type filter or top up your wallet to create your first ledger movement."
-      >
-        <button
-          type="button"
-          (click)="openTopUpModal()"
-          [disabled]="authService.isBlocked()"
-          class="btn-ink-pill min-h-11"
-        >
-          Top Up Wallet
-        </button>
-      </ll-empty-state>
-    } @else {
-      <div
-        class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
-      >
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[720px] text-left text-sm">
-            <thead
-              class="border-b border-dust-taupe/60 bg-canvas-cream/70 text-xs uppercase text-granite"
-            >
-              <tr>
-                <th class="px-6 py-4 font-semibold">Type</th>
-                <th class="px-6 py-4 font-semibold">Reason &amp; Reference</th>
-                <th class="px-6 py-4 font-semibold">Amount</th>
-                <th class="px-6 py-4 font-semibold">Balance After</th>
-                <th class="px-6 py-4 font-semibold">Timestamp</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-dust-taupe/50">
-              @for (entry of pageData.items; track entry.id) {
-                <tr class="transition-colors hover:bg-canvas-cream/40">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <ll-status-badge [status]="entry.type" />
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="font-medium text-ink-black">{{ entry.reason }}</div>
-                    <div class="mt-1 flex items-center gap-1.5 font-mono text-xs text-granite">
-                      @if (isLookupableRef(entry.paymentReference)) {
-                        <a
-                          routerLink="/payments/lookup"
-                          [queryParams]="{ ref: entry.paymentReference }"
-                          [title]="entry.paymentReference"
-                          class="font-medium text-ledger-emerald-dark hover:underline"
-                        >
-                          {{ entry.paymentReference | shortId }}
-                        </a>
-                      } @else {
-                        <span [title]="entry.paymentReference">
-                          {{ entry.paymentReference | shortId }}
-                        </span>
-                      }
-                      <button
-                        type="button"
-                        (click)="copyText(entry.paymentReference, 'Payment reference')"
-                        [attr.aria-label]="'Copy payment reference ' + entry.paymentReference"
-                        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite transition-colors hover:bg-canvas-cream hover:text-ink-black"
-                      >
-                        <ll-icon name="copy" [size]="12" />
-                      </button>
-                    </div>
-                  </td>
-                  <td class="px-6 py-4 font-medium text-ink-black tabular-nums whitespace-nowrap">
-                    {{ entry.amount | egpCurrency }}
-                  </td>
-                  <td class="px-6 py-4 text-xs text-granite tabular-nums whitespace-nowrap">
-                    <div>Avail: {{ entry.availableAfter | egpCurrency }}</div>
-                    <div class="mt-0.5">Held: {{ entry.heldAfter | egpCurrency }}</div>
-                  </td>
-                  <td class="px-6 py-4 text-xs text-granite whitespace-nowrap">
-                    {{ entry.createdAt | date: 'medium' }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-
-        <div
-          class="flex flex-col items-center justify-between gap-3 border-t border-dust-taupe/60 bg-canvas-cream/40 px-6 py-4 text-xs text-granite sm:flex-row"
-        >
-          <span>
-            Page {{ pageData.page + 1 }} of {{ Math.max(1, pageData.totalPages) }} ·
-            {{ pageData.totalElements }} total entries
-          </span>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="goToPage(pageData.page - 1)"
-              [disabled]="pageData.page <= 0"
-              class="btn-outlined-pill min-h-9 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              (click)="goToPage(pageData.page + 1)"
-              [disabled]="pageData.page + 1 >= pageData.totalPages"
-              class="btn-outlined-pill min-h-9 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-  }
-</section>
-
-<!-- URL-Driven Top-Up Modal (?modal=top-up) -->
-@if (isTopUpModalOpen()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <button
-      type="button"
-      aria-label="Close top-up dialog"
-      (click)="closeTopUpModal()"
-      [disabled]="topUpSubmitting()"
-      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
-    ></button>
-    <dialog
-      open
-      aria-modal="true"
-      aria-labelledby="topup-modal-title"
-      class="surface-stadium relative z-10 m-0 w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
-    >
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <span class="eyebrow-label">{{ isAgent() ? 'Agent Cash-In' : 'Wallet Funding' }}</span>
-          <h2
-            id="topup-modal-title"
-            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
-          >
-            {{ isAgent() ? 'Deposit cash for customer' : 'Top up EGP wallet' }}
-          </h2>
-        </div>
-        <button
-          type="button"
-          (click)="closeTopUpModal()"
-          [disabled]="topUpSubmitting()"
-          aria-label="Close top-up dialog"
-          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black transition-colors hover:bg-canvas-cream disabled:opacity-50"
-        >
-          <ll-icon name="x" [size]="18" />
-        </button>
-      </div>
-
-      @if (topUpError(); as tErr) {
-        <div
-          role="alert"
-          class="mt-5 rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
-        >
-          {{ tErr }}
-        </div>
-      }
-
-      <form [formGroup]="topUpForm" (ngSubmit)="submitTopUp()" class="mt-6 space-y-5">
-        <div>
-          <span class="block text-sm font-medium text-ink-black">Quick amounts</span>
-          <div class="mt-2 flex flex-wrap gap-2">
-            @for (preset of presets; track preset) {
-              <button
-                type="button"
-                (click)="selectPreset(preset)"
-                class="rounded-full border border-dust-taupe bg-white px-4 py-1.5 text-sm font-medium text-ink-black transition-colors hover:border-ink-black"
-              >
-                EGP {{ preset }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div>
-          <label for="topup-amount" class="block text-sm font-medium text-ink-black">
-            Amount (EGP)
-          </label>
-          <input
-            id="topup-amount"
-            type="number"
-            step="0.01"
-            min="1"
-            formControlName="amount"
-            placeholder="e.g. 250.00"
-            class="mt-2 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-3 text-sm text-ink-black tabular-nums focus:border-ink-black focus:outline-none"
-          />
-          @if (topUpForm.controls.amount.touched && topUpForm.controls.amount.invalid) {
-            <p class="mt-1.5 text-xs text-rose-700">Enter an amount of at least EGP 1.00.</p>
-          }
-        </div>
-
-        <div>
-          <label for="topup-method" class="block text-sm font-medium text-ink-black">
-            Funding method
-          </label>
-          <div class="mt-2">
-            <ll-select-field
-              inputId="topup-method"
-              ariaLabel="Funding method"
-              formControlName="method"
-              [options]="methodOptions()"
-            />
-          </div>
-        </div>
-
-        @if (isAgent()) {
-          <ll-customer-picker
-            inputId="topup-target-user"
-            label="Customer"
-            placeholder="Search customer by name, phone, or email..."
-            (customerSelected)="onCustomerSelected($event)"
-          />
-        }
-
-        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            (click)="closeTopUpModal()"
-            [disabled]="topUpSubmitting()"
-            class="btn-outlined-pill min-h-11 px-5 text-sm"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            [disabled]="topUpForm.invalid || topUpSubmitting()"
-            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            @if (topUpSubmitting()) {
-              <span>Processing...</span>
-            } @else {
-              <span>Confirm Top Up</span>
-            }
-          </button>
-        </div>
-      </form>
-    </dialog>
-  </div>
-}
+<ll-wallet-top-up-modal
+  [open]="isTopUpModalOpen()"
+  [form]="topUpForm"
+  [isAgent]="isAgent()"
+  [presets]="presets"
+  [methodOptions]="methodOptions()"
+  [submitting]="topUpSubmitting()"
+  [error]="topUpError()"
+  (submitted)="submitTopUp()"
+  (closed)="closeTopUpModal()"
+  (presetSelected)="selectPreset($event)"
+  (customerSelected)="onCustomerSelected($event)"
+/>

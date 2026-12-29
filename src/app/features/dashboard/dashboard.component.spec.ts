@@ -2,8 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AccountDetails, ApiError } from '../../core/models';
-import { AuthService, WalletApiService } from '../../core/services';
+import { AccountDetails, ApiError } from '@ledger-lock/core/models';
+import { AuthService, WalletApiService } from '@ledger-lock/core/services';
 import { DashboardComponent } from './dashboard.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {

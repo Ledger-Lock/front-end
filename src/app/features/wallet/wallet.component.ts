@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
@@ -19,24 +18,17 @@ import {
   WalletResponse,
   WalletTransactionsResponse,
   normalizeHttpError,
-} from '../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AuthService,
   IdempotencyService,
   ToastService,
   WalletApiService,
-} from '../../core/services';
-import { CustomerPickerComponent } from '../../shared/components/customer-picker/customer-picker.component';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import {
-  SelectFieldComponent,
-  SelectOption,
-} from '../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
-import { ShortIdPipe, isLookupablePaymentRef } from '../../shared/pipes/short-id.pipe';
+} from '@ledger-lock/core/services';
+import { IconComponent, PageHeaderComponent, SelectOption } from '@ledger-lock/shared';
+import { WalletBalanceCardsComponent } from './components/wallet-balance-cards/wallet-balance-cards.component';
+import { WalletLedgerTableComponent } from './components/wallet-ledger-table/wallet-ledger-table.component';
+import { WalletTopUpModalComponent } from './components/wallet-top-up-modal/wallet-top-up-modal.component';
 
 const LEDGER_ENTRY_TYPES: readonly LedgerEntryType[] = [
   'TOP_UP',
@@ -58,17 +50,12 @@ const PAGE_SIZE = 10;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
-    ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
-    SelectFieldComponent,
-    CustomerPickerComponent,
-    StatusBadgeComponent,
-    EmptyStateComponent,
     IconComponent,
-    EgpCurrencyPipe,
-    ShortIdPipe,
+    WalletBalanceCardsComponent,
+    WalletLedgerTableComponent,
+    WalletTopUpModalComponent,
   ],
   templateUrl: './wallet.component.html',
 })
@@ -82,7 +69,6 @@ export class WalletComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
 
-  protected readonly Math = Math;
   protected readonly presets = TOP_UP_PRESETS;
 
   protected readonly entryTypeOptions: readonly SelectOption[] = [
@@ -103,7 +89,6 @@ export class WalletComponent implements OnInit {
   protected readonly dailyLimit = computed(() =>
     this.user()?.verificationLevel === 'VERIFIED' ? 30000 : 5000,
   );
-  protected readonly isLookupableRef = isLookupablePaymentRef;
   protected readonly methodOptions = computed<readonly SelectOption[]>(() => {
     if (this.isAgent()) {
       return [{ value: 'AGENT_CASH', label: 'Agent Cash Deposit' }];

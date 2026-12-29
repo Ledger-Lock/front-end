@@ -8,11 +8,11 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { map } from 'rxjs';
-import { AccountRole } from '../../core/models';
-import { AuthService } from '../../core/services';
-import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
-import { IconComponent, IconName } from '../../shared/components/icon/icon.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { AccountRole } from '@ledger-lock/core/models';
+import { AuthService } from '@ledger-lock/core/services';
+import { BrandLogoComponent } from '@ledger-lock/shared';
+import { IconComponent, IconName } from '@ledger-lock/shared';
+import { StatusBadgeComponent } from '@ledger-lock/shared';
 
 interface NavItem {
   label: string;

@@ -2,13 +2,13 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
-import { AccountDetails, ApiError, NotificationView, PaymentView } from '../../../core/models';
+import { AccountDetails, ApiError, NotificationView, PaymentView } from '@ledger-lock/core/models';
 import {
   AuthService,
   CatalogApiService,
   PaymentApiService,
   ToastService,
-} from '../../../core/services';
+} from '@ledger-lock/core/services';
 import { PaymentLookupComponent } from './payment-lookup.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {

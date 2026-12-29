@@ -46,6 +46,8 @@ src/app/
 
 **Frontend Engineering Conventions:**
 
+- **Path Aliases & Barrels:** TypeScript `paths` in [tsconfig.json](./tsconfig.json) map `@ledger-lock/core/*`, `@ledger-lock/shared` ([src/app/shared/index.ts](./src/app/shared/index.ts)), `@ledger-lock/shared/*`, `@ledger-lock/layout/*`, and `@ledger-lock/env/*`.
+- **Feature Modularity:** Multi-page features define co-located `*.routes.ts` files (`auth.routes.ts`, `payments.routes.ts`, `admin.routes.ts`) loaded from [app.routes.ts](./src/app/app.routes.ts), and complex views decompose presentational UI into feature-local `components/` subdirectories with co-located `*.spec.ts` unit tests.
 - **Design System:** Styled with Tailwind CSS v4 + SCSS using tokens in [src/design-tokens.css](./src/design-tokens.css) and [DESIGN.md](./DESIGN.md) (`Ledger Lock Emerald`, `Deep Emerald`, `Ledger Pine`, `Sofia Sans`, and `JetBrains Mono`).
 - **Selector Prefix:** All components and directives use the `ll` prefix (`ll-*` / `ll*`), enforced by [angular.json](./angular.json) and [eslint.config.mjs](./eslint.config.mjs).
 - **Financial & Async Safety:** No client-side floating-point arithmetic or optimistic balance mutations; buttons disable inside `finalize()` during in-flight requests; polling and subscriptions clean up via `takeUntilDestroyed()`.

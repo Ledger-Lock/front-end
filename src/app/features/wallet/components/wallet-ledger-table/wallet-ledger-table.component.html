@@ -1,0 +1,193 @@
+<section>
+  <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-xl font-medium tracking-[-0.01em] text-ink-black">Ledger History</h2>
+      <p class="mt-0.5 text-sm text-granite">
+        Every balance movement is recorded as an immutable ledger entry.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <form
+        [formGroup]="searchForm()"
+        (ngSubmit)="searchSubmitted.emit()"
+        class="flex items-center gap-2"
+      >
+        <input
+          aria-label="Search ledger by reference or reason"
+          type="text"
+          formControlName="query"
+          placeholder="Search reference or reason..."
+          class="w-52 rounded-[24px] border border-dust-taupe bg-white px-4 py-2 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+        />
+        <button type="submit" class="btn-outlined-pill min-h-10 px-4 text-xs">Search</button>
+      </form>
+
+      <div class="w-52">
+        <ll-select-field
+          ariaLabel="Filter by entry type"
+          [options]="entryTypeOptions()"
+          [value]="typeFilter()"
+          (valueChange)="typeChanged.emit($event)"
+        />
+      </div>
+
+      <div class="w-44">
+        <ll-select-field
+          ariaLabel="Sort ledger entries"
+          [options]="sortOptions()"
+          [value]="sortOrder()"
+          (valueChange)="sortChanged.emit($event)"
+        />
+      </div>
+
+      @if (typeFilter() || searchQuery()) {
+        <button
+          type="button"
+          (click)="filtersCleared.emit()"
+          class="btn-outlined-pill min-h-10 px-3.5 text-xs"
+        >
+          Clear
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error(); as lErr) {
+    <div
+      role="alert"
+      class="surface-stadium flex flex-col items-start justify-between gap-4 border border-rose-300 bg-rose-50 p-6 text-rose-950 sm:flex-row sm:items-center"
+    >
+      <div>
+        <h3 class="font-semibold">Unable to load ledger history</h3>
+        <p class="mt-1 text-sm text-rose-900">{{ lErr }}</p>
+      </div>
+      <button
+        type="button"
+        (click)="retried.emit()"
+        class="btn-outlined-pill min-h-11 px-4 text-sm"
+      >
+        <ll-icon name="refresh" [size]="15" />
+        <span>Retry</span>
+      </button>
+    </div>
+  } @else if (loading()) {
+    <div class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-6 card-halo">
+      <div class="space-y-4">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="h-12 animate-pulse rounded-2xl bg-dust-taupe/40"></div>
+        }
+      </div>
+    </div>
+  } @else if (ledgerPage(); as pageData) {
+    @if (pageData.items.length === 0) {
+      <ll-empty-state
+        icon="receipt"
+        title="No ledger entries found"
+        description="Adjust your entry type filter or top up your wallet to create your first ledger movement."
+      >
+        <button
+          type="button"
+          (click)="topUpRequested.emit()"
+          [disabled]="isBlocked()"
+          class="btn-ink-pill min-h-11"
+        >
+          Top Up Wallet
+        </button>
+      </ll-empty-state>
+    } @else {
+      <div
+        class="surface-stadium overflow-hidden border border-dust-taupe/70 bg-lifted-cream card-halo"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[720px] text-left text-sm">
+            <thead
+              class="border-b border-dust-taupe/60 bg-canvas-cream/70 text-xs uppercase text-granite"
+            >
+              <tr>
+                <th class="px-6 py-4 font-semibold">Type</th>
+                <th class="px-6 py-4 font-semibold">Reason &amp; Reference</th>
+                <th class="px-6 py-4 font-semibold">Amount</th>
+                <th class="px-6 py-4 font-semibold">Balance After</th>
+                <th class="px-6 py-4 font-semibold">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dust-taupe/50">
+              @for (entry of pageData.items; track entry.id) {
+                <tr class="transition-colors hover:bg-canvas-cream/40">
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <ll-status-badge [status]="entry.type" />
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="font-medium text-ink-black">{{ entry.reason }}</div>
+                    <div class="mt-1 flex items-center gap-1.5 font-mono text-xs text-granite">
+                      @if (isLookupableRef(entry.paymentReference)) {
+                        <a
+                          routerLink="/payments/lookup"
+                          [queryParams]="{ ref: entry.paymentReference }"
+                          [title]="entry.paymentReference"
+                          class="font-medium text-ledger-emerald-dark hover:underline"
+                        >
+                          {{ entry.paymentReference | shortId }}
+                        </a>
+                      } @else {
+                        <span [title]="entry.paymentReference">
+                          {{ entry.paymentReference | shortId }}
+                        </span>
+                      }
+                      <button
+                        type="button"
+                        (click)="referenceCopied.emit(entry.paymentReference)"
+                        [attr.aria-label]="'Copy payment reference ' + entry.paymentReference"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-full text-granite transition-colors hover:bg-canvas-cream hover:text-ink-black"
+                      >
+                        <ll-icon name="copy" [size]="12" />
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 font-medium text-ink-black tabular-nums whitespace-nowrap">
+                    {{ entry.amount | egpCurrency }}
+                  </td>
+                  <td class="px-6 py-4 text-xs text-granite tabular-nums whitespace-nowrap">
+                    <div>Avail: {{ entry.availableAfter | egpCurrency }}</div>
+                    <div class="mt-0.5">Held: {{ entry.heldAfter | egpCurrency }}</div>
+                  </td>
+                  <td class="px-6 py-4 text-xs text-granite whitespace-nowrap">
+                    {{ entry.createdAt | date: 'medium' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          class="flex flex-col items-center justify-between gap-3 border-t border-dust-taupe/60 bg-canvas-cream/40 px-6 py-4 text-xs text-granite sm:flex-row"
+        >
+          <span>
+            Page {{ pageData.page + 1 }} of {{ Math.max(1, pageData.totalPages) }} ·
+            {{ pageData.totalElements }} total entries
+          </span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="pageChanged.emit(pageData.page - 1)"
+              [disabled]="pageData.page <= 0"
+              class="btn-outlined-pill min-h-9 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              (click)="pageChanged.emit(pageData.page + 1)"
+              [disabled]="pageData.page + 1 >= pageData.totalPages"
+              class="btn-outlined-pill min-h-9 px-3.5 text-xs disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

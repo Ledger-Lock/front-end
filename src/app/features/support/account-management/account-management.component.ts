@@ -1,4 +1,32 @@
-import { DatePipe } from '@angular/common';
+import {
+  AccountDetails,
+  AccountProfile,
+  AccountRole,
+  PagedAccountsResponse,
+  ProvisionableRole,
+  WalletResponse,
+  WalletTransactionsResponse,
+  normalizeHttpError,
+} from '@ledger-lock/core/models';
+import {
+  AdminAccountsApiService,
+  AuthService,
+  ToastService,
+  WalletApiService,
+} from '@ledger-lock/core/services';
+import {
+  ConfirmReasonDialogComponent,
+  IconComponent,
+  PASSWORD_RULES,
+  PageHeaderComponent,
+  SelectOption,
+  passwordsMatchValidator,
+  strongPasswordValidator,
+} from '@ledger-lock/shared';
+import { LifecycleAction } from './account-management.types';
+import { AccountDirectoryComponent } from './components/account-directory/account-directory.component';
+import { AccountInspectorComponent } from './components/account-inspector/account-inspector.component';
+import { ProvisionAccountModalComponent } from './components/provision-account-modal/provision-account-modal.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,8 +38,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { FormBuilder, Validators } from '@angular/forms';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import {
   Observable,
   catchError,
@@ -21,40 +49,6 @@ import {
   forkJoin,
   of,
 } from 'rxjs';
-import {
-  AccountDetails,
-  AccountProfile,
-  AccountRole,
-  PagedAccountsResponse,
-  ProvisionableRole,
-  WalletResponse,
-  WalletTransactionsResponse,
-  normalizeHttpError,
-} from '../../../core/models';
-import {
-  AdminAccountsApiService,
-  AuthService,
-  ToastService,
-  WalletApiService,
-} from '../../../core/services';
-import { ConfirmReasonDialogComponent } from '../../../shared/components/confirm-reason-dialog/confirm-reason-dialog.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import {
-  SelectFieldComponent,
-  SelectOption,
-} from '../../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
-import { ShortIdPipe } from '../../../shared/pipes/short-id.pipe';
-import {
-  PASSWORD_RULES,
-  passwordsMatchValidator,
-  strongPasswordValidator,
-} from '../../../shared/validators/password.validators';
-
-type LifecycleAction = 'upgrade' | 'activate' | 'deactivate' | 'block' | 'unblock';
 
 interface ActionMeta {
   title: string;
@@ -115,17 +109,12 @@ const PROVISION_ROLE_OPTIONS: readonly SelectOption[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
-    ReactiveFormsModule,
-    RouterLink,
     PageHeaderComponent,
-    SelectFieldComponent,
-    StatusBadgeComponent,
-    EmptyStateComponent,
     IconComponent,
     ConfirmReasonDialogComponent,
-    EgpCurrencyPipe,
-    ShortIdPipe,
+    AccountDirectoryComponent,
+    AccountInspectorComponent,
+    ProvisionAccountModalComponent,
   ],
   templateUrl: './account-management.component.html',
 })

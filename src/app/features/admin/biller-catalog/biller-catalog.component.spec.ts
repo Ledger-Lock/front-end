@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
-import { ApiError, BillerDto, ServiceDto } from '../../../core/models';
-import { CatalogApiService, ToastService } from '../../../core/services';
+import { ApiError, BillerDto, ServiceDto } from '@ledger-lock/core/models';
+import { CatalogApiService, ToastService } from '@ledger-lock/core/services';
 import { BillerCatalogComponent } from './biller-catalog.component';
 
 function buildBillers(): BillerDto[] {

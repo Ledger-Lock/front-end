@@ -1,0 +1,127 @@
+<section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+  <span class="eyebrow-label">Step 1 · Bill Inquiry</span>
+  <h2 class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black">
+    Enter biller &amp; account details
+  </h2>
+
+  <fieldset class="m-0 mt-5 flex flex-wrap gap-2 border-0 p-0">
+    <legend class="sr-only">Filter by category</legend>
+    @for (pill of categoryPills(); track pill.value) {
+      <button
+        type="button"
+        (click)="categorySelected.emit(pill.value)"
+        class="min-h-9 rounded-full px-3.5 text-xs font-medium transition-colors"
+        [class.bg-ink-black]="categoryFilter() === pill.value"
+        [class.text-canvas-cream]="categoryFilter() === pill.value"
+        [class.border]="categoryFilter() !== pill.value"
+        [class.border-dust-taupe]="categoryFilter() !== pill.value"
+        [class.bg-white]="categoryFilter() !== pill.value"
+        [class.text-ink-black]="categoryFilter() !== pill.value"
+      >
+        {{ pill.label }}
+      </button>
+    }
+  </fieldset>
+
+  <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    <div>
+      <span class="block text-sm font-medium text-ink-black">Biller</span>
+      <div class="mt-2">
+        <ll-select-field
+          ariaLabel="Select biller"
+          [searchable]="true"
+          searchPlaceholder="Search biller..."
+          [options]="billerOptions()"
+          [value]="selectedBillerCode()"
+          (valueChange)="billerChanged.emit($event)"
+        />
+      </div>
+    </div>
+
+    <div>
+      <span class="block text-sm font-medium text-ink-black">Service</span>
+      <div class="mt-2">
+        <ll-select-field
+          ariaLabel="Select service"
+          [searchable]="true"
+          searchPlaceholder="Search service..."
+          [options]="serviceOptions()"
+          [value]="selectedServiceCode()"
+          (valueChange)="serviceChanged.emit($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  @if (selectedService(); as service) {
+    <div
+      class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[18px] bg-canvas-cream px-4 py-3 text-xs text-granite"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span>{{ service.name }}</span>
+        <span
+          data-testid="service-category-badge"
+          class="rounded-full border border-dust-taupe/70 bg-white px-3 py-0.5 font-medium text-ink-black"
+        >
+          {{ categoryLabel() }}
+        </span>
+      </div>
+      <span class="tabular-nums">
+        Allowed range: {{ service.minAmount | egpCurrency }} –
+        {{ service.maxAmount | egpCurrency }}
+      </span>
+    </div>
+
+    <form [formGroup]="dynamicForm()" (ngSubmit)="inquireSubmitted.emit()" class="mt-6 space-y-5">
+      @for (field of service.fields; track field.name) {
+        <div>
+          <label
+            [attr.for]="'field-' + field.name"
+            class="block text-sm font-medium text-ink-black"
+          >
+            {{ field.label }}
+            @if (field.required) {
+              <span class="text-rose-700">*</span>
+            }
+          </label>
+          <input
+            [id]="'field-' + field.name"
+            type="text"
+            [formControlName]="field.name"
+            [placeholder]="'Enter ' + field.label.toLowerCase()"
+            class="mt-2 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-3 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+          />
+          @if (isFieldInvalid(field.name)) {
+            <p class="mt-1.5 text-xs text-rose-700">
+              Please enter a valid {{ field.label.toLowerCase() }}.
+            </p>
+          }
+        </div>
+      }
+
+      @if (inquiryError(); as iErr) {
+        <div
+          role="alert"
+          class="rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+        >
+          {{ iErr }}
+        </div>
+      }
+
+      <div class="pt-2">
+        <button
+          type="submit"
+          [disabled]="dynamicForm().invalid || inquiring() || isBlocked()"
+          class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          @if (inquiring()) {
+            <span>Inquiring...</span>
+          } @else {
+            <span>Inquire Quote</span>
+            <ll-icon name="arrow-right" [size]="16" />
+          }
+        </button>
+      </div>
+    </form>
+  }
+</section>

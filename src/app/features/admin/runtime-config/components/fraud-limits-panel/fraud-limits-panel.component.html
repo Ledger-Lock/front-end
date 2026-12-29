@@ -1,0 +1,129 @@
+<section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="eyebrow-label">Risk &amp; Velocity Policy</span>
+      <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">
+        Active Fraud Limits
+      </h2>
+    </div>
+    @if (updatedAt(); as ts) {
+      <span class="text-xs text-granite">Last updated {{ ts | date: 'medium' }}</span>
+    }
+  </div>
+
+  <form [formGroup]="form()" (ngSubmit)="saved.emit()" class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="singlePaymentMinimum" class="mb-1.5 block text-xs font-medium text-granite">
+        Single Payment Minimum (EGP)
+      </label>
+      <input
+        id="singlePaymentMinimum"
+        type="number"
+        step="0.01"
+        formControlName="singlePaymentMinimum"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="singlePaymentMaximum" class="mb-1.5 block text-xs font-medium text-granite">
+        Single Payment Maximum (EGP)
+      </label>
+      <input
+        id="singlePaymentMaximum"
+        type="number"
+        step="0.01"
+        formControlName="singlePaymentMaximum"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="basicDailyLimit" class="mb-1.5 block text-xs font-medium text-granite">
+        BASIC Daily Limit (EGP)
+      </label>
+      <input
+        id="basicDailyLimit"
+        type="number"
+        step="0.01"
+        formControlName="basicDailyLimit"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="verifiedDailyLimit" class="mb-1.5 block text-xs font-medium text-granite">
+        VERIFIED Daily Limit (EGP)
+      </label>
+      <input
+        id="verifiedDailyLimit"
+        type="number"
+        step="0.01"
+        formControlName="verifiedDailyLimit"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="maxAttempts" class="mb-1.5 block text-xs font-medium text-granite">
+        Max Velocity Attempts
+      </label>
+      <input
+        id="maxAttempts"
+        type="number"
+        formControlName="maxAttempts"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="velocityWindowSeconds" class="mb-1.5 block text-xs font-medium text-granite">
+        Velocity Window (seconds)
+      </label>
+      <input
+        id="velocityWindowSeconds"
+        type="number"
+        formControlName="velocityWindowSeconds"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label
+        for="velocityBlockDurationSeconds"
+        class="mb-1.5 block text-xs font-medium text-granite"
+      >
+        Velocity Block Duration (seconds)
+      </label>
+      <input
+        id="velocityBlockDurationSeconds"
+        type="number"
+        formControlName="velocityBlockDurationSeconds"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div class="sm:col-span-2">
+      <label for="fraudReason" class="mb-1.5 block text-xs font-medium text-granite">
+        Audit Reason (required)
+      </label>
+      <input
+        id="fraudReason"
+        type="text"
+        formControlName="reason"
+        placeholder="Explain why fraud limits are being updated..."
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+      />
+    </div>
+
+    <div class="sm:col-span-2 flex justify-end">
+      <button
+        type="submit"
+        [disabled]="form().invalid || saving()"
+        class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{ saving() ? 'Saving...' : 'Save Fraud Limits' }}
+      </button>
+    </div>
+  </form>
+</section>

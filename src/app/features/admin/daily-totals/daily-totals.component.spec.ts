@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
-import { DailyTotalsResponse } from '../../../core/models';
-import { AdminConfigApiService } from '../../../core/services';
+import { DailyTotalsResponse } from '@ledger-lock/core/models';
+import { AdminConfigApiService } from '@ledger-lock/core/services';
 import { DailyTotalsComponent } from './daily-totals.component';
 
 describe('DailyTotalsComponent', () => {

@@ -53,268 +53,40 @@
   />
 } @else {
   <div class="grid gap-8 lg:grid-cols-12">
-    <!-- Step 1: Biller, Service & Dynamic Fields -->
-    <section
-      class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 lg:col-span-7 card-halo"
-    >
-      <span class="eyebrow-label">Step 1 · Bill Inquiry</span>
-      <h2 class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black">
-        Enter biller &amp; account details
-      </h2>
+    <ll-bill-inquiry-form
+      class="lg:col-span-7"
+      [categoryPills]="categoryPills"
+      [categoryFilter]="categoryFilter()"
+      [billerOptions]="billerOptions()"
+      [serviceOptions]="serviceOptions()"
+      [selectedBillerCode]="selectedBillerCode()"
+      [selectedServiceCode]="selectedServiceCode()"
+      [selectedService]="selectedService()"
+      [categoryLabel]="categoryLabel()"
+      [dynamicForm]="dynamicForm()"
+      [inquiring]="inquiring()"
+      [isBlocked]="authService.isBlocked()"
+      [inquiryError]="inquiryError()"
+      (categorySelected)="selectCategoryFilter($event)"
+      (billerChanged)="onBillerChange($event)"
+      (serviceChanged)="onServiceChange($event)"
+      (inquireSubmitted)="inquire()"
+    />
 
-      <fieldset class="m-0 mt-5 flex flex-wrap gap-2 border-0 p-0">
-        <legend class="sr-only">Filter by category</legend>
-        @for (pill of categoryPills; track pill.value) {
-          <button
-            type="button"
-            (click)="selectCategoryFilter(pill.value)"
-            class="min-h-9 rounded-full px-3.5 text-xs font-medium transition-colors"
-            [class.bg-ink-black]="categoryFilter() === pill.value"
-            [class.text-canvas-cream]="categoryFilter() === pill.value"
-            [class.border]="categoryFilter() !== pill.value"
-            [class.border-dust-taupe]="categoryFilter() !== pill.value"
-            [class.bg-white]="categoryFilter() !== pill.value"
-            [class.text-ink-black]="categoryFilter() !== pill.value"
-          >
-            {{ pill.label }}
-          </button>
-        }
-      </fieldset>
-
-      <div class="mt-5 grid gap-5 sm:grid-cols-2">
-        <div>
-          <span class="block text-sm font-medium text-ink-black">Biller</span>
-          <div class="mt-2">
-            <ll-select-field
-              ariaLabel="Select biller"
-              [searchable]="true"
-              searchPlaceholder="Search biller..."
-              [options]="billerOptions()"
-              [value]="selectedBillerCode()"
-              (valueChange)="onBillerChange($event)"
-            />
-          </div>
-        </div>
-
-        <div>
-          <span class="block text-sm font-medium text-ink-black">Service</span>
-          <div class="mt-2">
-            <ll-select-field
-              ariaLabel="Select service"
-              [searchable]="true"
-              searchPlaceholder="Search service..."
-              [options]="serviceOptions()"
-              [value]="selectedServiceCode()"
-              (valueChange)="onServiceChange($event)"
-            />
-          </div>
-        </div>
-      </div>
-
-      @if (selectedService(); as service) {
-        <div
-          class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-[18px] bg-canvas-cream px-4 py-3 text-xs text-granite"
-        >
-          <div class="flex flex-wrap items-center gap-2">
-            <span>{{ service.name }}</span>
-            <span
-              data-testid="service-category-badge"
-              class="rounded-full border border-dust-taupe/70 bg-white px-3 py-0.5 font-medium text-ink-black"
-            >
-              {{ categoryLabel() }}
-            </span>
-          </div>
-          <span class="tabular-nums">
-            Allowed range: {{ service.minAmount | egpCurrency }} –
-            {{ service.maxAmount | egpCurrency }}
-          </span>
-        </div>
-
-        <form [formGroup]="dynamicForm()" (ngSubmit)="inquire()" class="mt-6 space-y-5">
-          @for (field of service.fields; track field.name) {
-            <div>
-              <label
-                [attr.for]="'field-' + field.name"
-                class="block text-sm font-medium text-ink-black"
-              >
-                {{ field.label }}
-                @if (field.required) {
-                  <span class="text-rose-700">*</span>
-                }
-              </label>
-              <input
-                [id]="'field-' + field.name"
-                type="text"
-                [formControlName]="field.name"
-                [placeholder]="'Enter ' + field.label.toLowerCase()"
-                class="mt-2 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-3 text-sm text-ink-black focus:border-ink-black focus:outline-none"
-              />
-              @if (isFieldInvalid(field.name)) {
-                <p class="mt-1.5 text-xs text-rose-700">
-                  Please enter a valid {{ field.label.toLowerCase() }}.
-                </p>
-              }
-            </div>
-          }
-
-          @if (inquiryError(); as iErr) {
-            <div
-              role="alert"
-              class="rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
-            >
-              {{ iErr }}
-            </div>
-          }
-
-          <div class="pt-2">
-            <button
-              type="submit"
-              [disabled]="dynamicForm().invalid || inquiring() || authService.isBlocked()"
-              class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              @if (inquiring()) {
-                <span>Inquiring...</span>
-              } @else {
-                <span>Inquire Quote</span>
-                <ll-icon name="arrow-right" [size]="16" />
-              }
-            </button>
-          </div>
-        </form>
-      }
-    </section>
-
-    <!-- Step 2: Quote & Execute Payment -->
-    <section
-      class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 lg:col-span-5 card-halo"
-    >
-      <span class="eyebrow-label">Step 2 · Quote &amp; Settle</span>
-      <h2 class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black">Payment summary</h2>
-
-      @if (quote(); as q) {
-        <div class="mt-6 space-y-4">
-          <div class="rounded-[20px] bg-canvas-cream p-5">
-            <div class="flex items-center justify-between gap-2 text-xs text-granite">
-              <span>Customer / Account</span>
-              <ll-status-badge status="FUNDS_HELD" label="QUOTE READY" />
-            </div>
-            <div class="mt-1.5 text-base font-medium text-ink-black">{{ q.customerName }}</div>
-            <div class="mt-0.5 font-mono text-xs text-granite">Ref: {{ q.billReference }}</div>
-          </div>
-
-          <div class="space-y-2.5 text-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-granite">Bill amount</span>
-              <span class="font-medium text-ink-black tabular-nums">
-                {{ q.billAmount | egpCurrency }}
-              </span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-granite">Service fee</span>
-              <span class="font-medium text-ink-black tabular-nums">
-                {{ q.serviceFee | egpCurrency }}
-              </span>
-            </div>
-            <div
-              class="flex items-center justify-between border-t border-dust-taupe/70 pt-3 text-base font-semibold text-ink-black"
-            >
-              <span>Total debit</span>
-              <span class="tabular-nums">{{ q.totalAmount | egpCurrency }}</span>
-            </div>
-          </div>
-
-          @if (isAgent()) {
-            <div class="pt-2">
-              <ll-customer-picker
-                inputId="agent-payer-id"
-                label="Paying customer (required)"
-                placeholder="Search customer by name, phone, or email..."
-                (customerSelected)="onAgentCustomerSelected($event)"
-              />
-            </div>
-          }
-
-          @if (shortfallAmount(); as shortfall) {
-            <output
-              class="block rounded-[18px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-            >
-              <div class="font-medium">Insufficient available balance</div>
-              <p class="mt-1 text-xs text-amber-900">
-                You need <span class="font-mono font-semibold">EGP {{ shortfall }}</span> more in
-                your wallet to pay this bill.
-              </p>
-              <a
-                routerLink="/wallet"
-                [queryParams]="{ modal: 'top-up', amount: shortfall }"
-                class="btn-ink-pill mt-3 inline-flex min-h-9 px-4 text-xs"
-              >
-                <ll-icon name="plus" [size]="14" />
-                <span>Top Up EGP {{ shortfall }}</span>
-              </a>
-            </output>
-          }
-
-          @if (payError(); as pErr) {
-            <div
-              role="alert"
-              class="rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
-            >
-              <p>{{ pErr }}</p>
-              @if (hasInsufficientFundsError() && !shortfallAmount()) {
-                <a
-                  routerLink="/wallet"
-                  [queryParams]="{ modal: 'top-up' }"
-                  class="btn-outlined-pill mt-3 inline-flex min-h-9 px-4 text-xs"
-                >
-                  <ll-icon name="plus" [size]="14" />
-                  <span>Top Up Wallet</span>
-                </a>
-              }
-            </div>
-          }
-
-          <button
-            type="button"
-            (click)="executePayment()"
-            [disabled]="
-              paying() ||
-              authService.isBlocked() ||
-              shortfallAmount() !== null ||
-              (isAgent() && !agentPayerUserId().trim())
-            "
-            class="btn-ink-pill min-h-11 w-full justify-center text-sm disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            @if (paying()) {
-              <span>Settling payment...</span>
-            } @else {
-              <span>Pay Now</span>
-              <ll-icon name="check" [size]="16" />
-            }
-          </button>
-
-          <div class="flex items-center justify-between pt-1 text-xs text-granite">
-            <span>Duplicate-payment protection active</span>
-            <button
-              type="button"
-              (click)="copyIdempotencyKey()"
-              aria-label="Copy idempotency key"
-              [title]="idempotencyKey()"
-              class="inline-flex items-center gap-1 font-mono text-xs text-granite transition-colors hover:text-ink-black"
-            >
-              <span>{{ idempotencyKey() | shortId }}</span>
-              <ll-icon name="copy" [size]="12" />
-            </button>
-          </div>
-        </div>
-      } @else {
-        <div class="mt-6">
-          <ll-empty-state
-            icon="receipt"
-            title="No quote yet"
-            description="Complete the bill inquiry form to view the exact bill amount, fee, and total before paying."
-          />
-        </div>
-      }
-    </section>
+    <ll-bill-quote-summary
+      class="lg:col-span-5"
+      [quote]="quote()"
+      [isAgent]="isAgent()"
+      [agentPayerUserId]="agentPayerUserId()"
+      [shortfallAmount]="shortfallAmount()"
+      [payError]="payError()"
+      [hasInsufficientFundsError]="hasInsufficientFundsError()"
+      [paying]="paying()"
+      [isBlocked]="authService.isBlocked()"
+      [idempotencyKey]="idempotencyKey()"
+      (agentCustomerSelected)="onAgentCustomerSelected($event)"
+      (payClicked)="executePayment()"
+      (idempotencyKeyCopied)="copyIdempotencyKey()"
+    />
   </div>
 }

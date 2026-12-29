@@ -12,8 +12,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
-import { CustomerLookupItem, normalizeHttpError } from '../../../core/models';
-import { WalletApiService } from '../../../core/services';
+import { CustomerLookupItem, normalizeHttpError } from '@ledger-lock/core/models';
+import { WalletApiService } from '@ledger-lock/core/services';
 import { IconComponent } from '../icon/icon.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
