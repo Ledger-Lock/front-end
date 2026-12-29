@@ -1,26 +1,26 @@
-# Ledger Lock (`Ledger-Lock/front-end`) — Digital Wallet & Bill Payment UI
+# Ledger Lock (`Ledger-Lock/front-end`) — Digital Wallet & Bill Payment UI (v1.0.0)
 
 ## 1. Project Overview
 
-Ledger Lock (`Ledger-Lock/front-end`) is the Angular 22 Single Page Application for the Ledger Lock Egyptian EGP digital wallet and utility bill-payment platform (paired with the [Ledger Lock Back-End](https://github.com/Ledger-Lock/back-end)). It provides role-aware workflows for customers, retail agents, support staff, and administrators while enforcing strict monetary formatting (`EGP 1,250.00` with `tabular-nums`), idempotent top-up and payment submissions, authoritative backend state synchronization, and URL-driven modal/tab/filter state.
+Ledger Lock (`Ledger-Lock/front-end`, release `1.0.0`) is the Angular 22 Single Page Application for the Ledger Lock Egyptian EGP digital wallet and utility bill-payment platform (paired with the [Ledger Lock Back-End](https://github.com/Ledger-Lock/back-end)). It provides role-aware workflows for customers, retail agents, support staff, and administrators while enforcing strict monetary formatting (`EGP 1,250.00` with `tabular-nums`), idempotent top-up and payment submissions, authoritative backend state synchronization, and URL-driven modal/tab/filter state.
 
 ---
 
 ## 2. Key Features & Role-Based Routes
 
-| Route                 | Allowed Roles                  | Capabilities                                                                       |
-| :-------------------- | :----------------------------- | :--------------------------------------------------------------------------------- |
-| `/`                   | Public                         | Product landing page                                                               |
-| `/login`, `/register` | Unauthenticated (`guestGuard`) | JWT login and account registration                                                 |
-| `/dashboard`          | All authenticated              | Role-aware account and activity overview                                           |
-| `/wallet`             | `CUSTOMER`, `AGENT`            | Available/held EGP balances, idempotent wallet top-ups, and ledger history         |
-| `/payments/pay`       | `CUSTOMER`, `AGENT`            | Biller catalog selection, bill inquiry with fee quote, and idempotent bill payment |
-| `/payments/lookup`    | All authenticated              | Payment status lookup, state history, and customer/support refund workflows        |
-| `/support/accounts`   | `SUPPORT`, `ADMIN`             | Account search, verification level updates, and block/unblock with audit reasons   |
-| `/reconciliation`     | `SUPPORT`, `ADMIN`             | Settlement CSV upload and discrepancy report inspection                            |
-| `/admin/billers`      | `ADMIN`                        | Biller, service, and dynamic input field catalog management                        |
-| `/admin/daily-totals` | `ADMIN`                        | Daily transaction volume, fee, commission, and failure aggregation                 |
-| `/admin/config`       | `ADMIN`                        | Runtime fee rules, promotions, and fraud limit configuration                       |
+| Route                 | Allowed Roles                  | Capabilities                                                                                                                                                                    |
+| :-------------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                   | Public                         | Product landing page                                                                                                                                                            |
+| `/login`, `/register` | Unauthenticated (`guestGuard`) | JWT login and account registration                                                                                                                                              |
+| `/dashboard`          | All authenticated              | Role-aware account and activity overview                                                                                                                                        |
+| `/wallet`             | `CUSTOMER`, `AGENT`            | Available/held EGP balances, idempotent wallet top-ups, and ledger history                                                                                                      |
+| `/payments/pay`       | `CUSTOMER`, `AGENT`            | Biller catalog with category quick-filter pills, live balance/shortfall top-up CTA, customer picker for retail agents, bill inquiry with fee quote, and idempotent bill payment |
+| `/payments/lookup`    | All authenticated              | Unified live-debounced multi-field payment search, 5s `UNKNOWN` auto-polling, state history, and customer/support refund workflows                                              |
+| `/support/accounts`   | `SUPPORT`, `ADMIN`             | Unified live-debounced account search, profile/wallet inspection, verification upgrades, `SUPPORT`-only block/unblock, and `ADMIN` staff provisioning                           |
+| `/reconciliation`     | `SUPPORT`, `ADMIN`             | Settlement CSV upload and discrepancy report inspection                                                                                                                         |
+| `/admin/billers`      | `ADMIN`                        | Biller, service, and dynamic input field catalog management                                                                                                                     |
+| `/admin/daily-totals` | `ADMIN`                        | Daily transaction volume, fee, commission, and failure aggregation                                                                                                              |
+| `/admin/config`       | `ADMIN`                        | Runtime fee rules, promotions, and fraud limit configuration                                                                                                                    |
 
 ---
 
@@ -31,7 +31,7 @@ The application uses standalone Angular components, signals, functional route gu
 ```text
 src/app/
 ├── core/         # Domain models, HTTP API services, auth/loading-bar interceptors, auth & role guards
-├── shared/       # Reusable UI components (select-field, empty-state, top-loading-bar) and pipes
+├── shared/       # Reusable UI components (select-field, customer-picker, confirm-reason-dialog, status-badge, page-header, empty-state, top-loading-bar, toast-container) and pipes (egp-currency, short-id)
 ├── layout/       # Authenticated application shell (navigation, header, footer)
 └── features/     # Lazy-loaded feature modules:
     ├── landing/         # Public landing page
@@ -50,6 +50,7 @@ src/app/
 - **Feature Modularity:** Multi-page features define co-located `*.routes.ts` files (`auth.routes.ts`, `payments.routes.ts`, `admin.routes.ts`) loaded from [app.routes.ts](./src/app/app.routes.ts), and complex views decompose presentational UI into feature-local `components/` subdirectories with co-located `*.spec.ts` unit tests.
 - **Design System:** Styled with Tailwind CSS v4 + SCSS using tokens in [src/design-tokens.css](./src/design-tokens.css) and [DESIGN.md](./DESIGN.md) (`Ledger Lock Emerald`, `Deep Emerald`, `Ledger Pine`, `Sofia Sans`, and `JetBrains Mono`).
 - **Selector Prefix:** All components and directives use the `ll` prefix (`ll-*` / `ll*`), enforced by [angular.json](./angular.json) and [eslint.config.mjs](./eslint.config.mjs).
+- **SEO & Crawl Metadata:** Public landing metadata includes JSON-LD structured data, [sitemap.xml](./public/sitemap.xml), and [robots.txt](./public/robots.txt) disallow rules for authenticated routes.
 - **Financial & Async Safety:** No client-side floating-point arithmetic or optimistic balance mutations; buttons disable inside `finalize()` during in-flight requests; polling and subscriptions clean up via `takeUntilDestroyed()`.
 
 ---
@@ -58,6 +59,7 @@ src/app/
 
 | Layer                | Technology & Verified Version                                                          | Source                              |
 | :------------------- | :------------------------------------------------------------------------------------- | :---------------------------------- |
+| Application Release  | `1.0.0`                                                                                | `package.json`                      |
 | Framework            | Angular `22.1.0` (standalone components, signals, `@angular/router`, `@angular/forms`) | `package.json`                      |
 | Language             | TypeScript `6.0` (strict mode)                                                         | `package.json`, `tsconfig.json`     |
 | Styling              | Tailwind CSS `4.3.5` + PostCSS + SCSS                                                  | `package.json`, `.postcssrc.json`   |
