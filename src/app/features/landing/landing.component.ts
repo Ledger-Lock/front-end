@@ -3,9 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '@ledger-lock/core/services';
-import { BrandLogoComponent } from '@ledger-lock/shared';
-import { IconComponent } from '@ledger-lock/shared';
-import { StatusBadgeComponent } from '@ledger-lock/shared';
+import { BrandLogoComponent, IconComponent, StatusBadgeComponent } from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-landing',

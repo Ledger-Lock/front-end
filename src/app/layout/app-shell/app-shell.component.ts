@@ -10,9 +10,12 @@ import {
 import { map } from 'rxjs';
 import { AccountRole } from '@ledger-lock/core/models';
 import { AuthService } from '@ledger-lock/core/services';
-import { BrandLogoComponent } from '@ledger-lock/shared';
-import { IconComponent, IconName } from '@ledger-lock/shared';
-import { StatusBadgeComponent } from '@ledger-lock/shared';
+import {
+  BrandLogoComponent,
+  IconComponent,
+  IconName,
+  StatusBadgeComponent,
+} from '@ledger-lock/shared';
 
 interface NavItem {
   label: string;

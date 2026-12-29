@@ -6,9 +6,9 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { normalizeHttpError } from '@ledger-lock/core/models';
 import { AuthService, ToastService } from '@ledger-lock/core/services';
-import { BrandLogoComponent } from '@ledger-lock/shared';
-import { IconComponent } from '@ledger-lock/shared';
 import {
+  BrandLogoComponent,
+  IconComponent,
   PASSWORD_RULES,
   passwordsMatchValidator,
   strongPasswordValidator,

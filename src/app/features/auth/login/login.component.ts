@@ -6,8 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { normalizeHttpError } from '@ledger-lock/core/models';
 import { AuthService, ToastService } from '@ledger-lock/core/services';
-import { BrandLogoComponent } from '@ledger-lock/shared';
-import { IconComponent } from '@ledger-lock/shared';
+import { BrandLogoComponent, IconComponent } from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-login',

@@ -12,10 +12,12 @@ import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DailyTotalsResponse, normalizeHttpError } from '@ledger-lock/core/models';
 import { AdminConfigApiService } from '@ledger-lock/core/services';
-import { EmptyStateComponent } from '@ledger-lock/shared';
-import { IconComponent } from '@ledger-lock/shared';
-import { PageHeaderComponent } from '@ledger-lock/shared';
-import { EgpCurrencyPipe } from '@ledger-lock/shared';
+import {
+  EgpCurrencyPipe,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
+} from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-daily-totals',

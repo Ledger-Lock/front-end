@@ -10,12 +10,15 @@ import {
   normalizeHttpError,
 } from '@ledger-lock/core/models';
 import { AuthService, ToastService, WalletApiService } from '@ledger-lock/core/services';
-import { EmptyStateComponent } from '@ledger-lock/shared';
-import { IconComponent } from '@ledger-lock/shared';
-import { PageHeaderComponent } from '@ledger-lock/shared';
-import { StatusBadgeComponent } from '@ledger-lock/shared';
-import { EgpCurrencyPipe } from '@ledger-lock/shared';
-import { ShortIdPipe, isLookupablePaymentRef } from '@ledger-lock/shared';
+import {
+  EgpCurrencyPipe,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
+  ShortIdPipe,
+  StatusBadgeComponent,
+  isLookupablePaymentRef,
+} from '@ledger-lock/shared';
 
 const CREDIT_ENTRY_TYPES = new Set<LedgerEntryType>(['TOP_UP', 'REFUND', 'AGENT_COMMISSION']);
 
