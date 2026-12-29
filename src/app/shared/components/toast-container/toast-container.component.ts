@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { ToastService, ToastTone } from '../../../core/services/toast.service';
+import { ToastService, ToastTone } from '@ledger-lock/core/services/toast.service';
 import { IconComponent, IconName } from '../icon/icon.component';
 
 const TONE_BORDER: Record<ToastTone, string> = {

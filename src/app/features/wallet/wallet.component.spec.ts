@@ -8,13 +8,13 @@ import {
   LedgerEntryResponse,
   WalletResponse,
   WalletTransactionsResponse,
-} from '../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AuthService,
   IdempotencyService,
   ToastService,
   WalletApiService,
-} from '../../core/services';
+} from '@ledger-lock/core/services';
 import { WalletComponent } from './wallet.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {

@@ -8,13 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import {
@@ -25,7 +19,7 @@ import {
   ServiceDto,
   WalletResponse,
   normalizeHttpError,
-} from '../../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AuthService,
   CatalogApiService,
@@ -33,18 +27,16 @@ import {
   PaymentApiService,
   ToastService,
   WalletApiService,
-} from '../../../core/services';
-import { CustomerPickerComponent } from '../../../shared/components/customer-picker/customer-picker.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+} from '@ledger-lock/core/services';
 import {
-  SelectFieldComponent,
+  EgpCurrencyPipe,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
   SelectOption,
-} from '../../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
-import { ShortIdPipe } from '../../../shared/pipes/short-id.pipe';
+} from '@ledger-lock/shared';
+import { BillInquiryFormComponent } from './components/bill-inquiry-form/bill-inquiry-form.component';
+import { BillQuoteSummaryComponent } from './components/bill-quote-summary/bill-quote-summary.component';
 
 const CATEGORY_LABELS: Record<ServiceCategory, string> = {
   ELECTRICITY: 'Electricity',
@@ -66,16 +58,13 @@ const CATEGORY_FILTER_PILLS: readonly { value: ServiceCategory | ''; label: stri
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
-    SelectFieldComponent,
-    CustomerPickerComponent,
-    StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
     EgpCurrencyPipe,
-    ShortIdPipe,
+    BillInquiryFormComponent,
+    BillQuoteSummaryComponent,
   ],
   templateUrl: './pay-bill.component.html',
 })

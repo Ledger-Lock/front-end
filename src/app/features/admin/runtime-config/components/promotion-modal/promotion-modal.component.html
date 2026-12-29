@@ -1,0 +1,111 @@
+@if (open()) {
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="promo-modal-title"
+    class="fixed inset-0 z-50 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center bg-ink-black/45 p-4 backdrop-blur-xs"
+  >
+    <div
+      class="surface-stadium w-full max-w-lg border border-dust-taupe bg-lifted-cream p-7 card-halo"
+    >
+      <div class="mb-5 flex items-center justify-between">
+        <h2 id="promo-modal-title" class="text-xl font-medium text-ink-black">
+          {{ editing() ? 'Edit Promotion' : 'Create Promotion' }}
+        </h2>
+        <button
+          type="button"
+          (click)="closed.emit()"
+          aria-label="Close promotion modal"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream"
+        >
+          <ll-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      @if (error(); as pErr) {
+        <div
+          role="alert"
+          class="mb-4 rounded-[16px] border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
+        >
+          {{ pErr }}
+        </div>
+      }
+
+      <form [formGroup]="form()" (ngSubmit)="submitted.emit()" class="space-y-4">
+        <div>
+          <label for="promoBiller" class="mb-1.5 block text-xs font-medium text-granite">
+            Biller
+          </label>
+          @if (billerOptions().length > 0) {
+            <ll-select-field
+              inputId="promoBiller"
+              ariaLabel="Select biller"
+              formControlName="billerCode"
+              [options]="billerOptions()"
+              placeholder="Select biller..."
+            />
+          } @else {
+            <input
+              id="promoBiller"
+              type="text"
+              formControlName="billerCode"
+              placeholder="ELECTROCO"
+              class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm uppercase"
+            />
+          }
+        </div>
+        <div>
+          <label for="promoStartsAt" class="mb-1.5 block text-xs font-medium text-granite">
+            Starts At (UTC)
+          </label>
+          <input
+            id="promoStartsAt"
+            type="datetime-local"
+            formControlName="startsAt"
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label for="promoEndsAt" class="mb-1.5 block text-xs font-medium text-granite">
+            Ends At (UTC)
+          </label>
+          <input
+            id="promoEndsAt"
+            type="datetime-local"
+            formControlName="endsAt"
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label for="promoReason" class="mb-1.5 block text-xs font-medium text-granite">
+            Audit Reason (required)
+          </label>
+          <input
+            id="promoReason"
+            type="text"
+            formControlName="reason"
+            placeholder="Reason for promotion change..."
+            class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+          />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closed.emit()"
+            [disabled]="submitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="form().invalid || submitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ submitting() ? 'Saving...' : 'Save Promotion' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+}

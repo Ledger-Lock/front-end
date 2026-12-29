@@ -9,19 +9,20 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { BillerDto, BillerProtocol, normalizeHttpError } from '../../../core/models';
-import { CatalogApiService, ToastService } from '../../../core/services';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { BillerDto, BillerProtocol, normalizeHttpError } from '@ledger-lock/core/models';
+import { CatalogApiService, ToastService } from '@ledger-lock/core/services';
 import {
-  SelectFieldComponent,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
   SelectOption,
-} from '../../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+} from '@ledger-lock/shared';
+import { BillerCardComponent } from './components/biller-card/biller-card.component';
+import { BillerFormModalComponent } from './components/biller-form-modal/biller-form-modal.component';
+import { ServiceFormModalComponent } from './components/service-form-modal/service-form-modal.component';
 
 const PROTOCOL_OPTIONS: readonly SelectOption[] = [
   { value: 'REST_JSON', label: 'REST_JSON', description: 'Synchronous JSON webhook/REST' },
@@ -35,12 +36,12 @@ const PROTOCOL_OPTIONS: readonly SelectOption[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
     PageHeaderComponent,
-    SelectFieldComponent,
-    StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
+    BillerCardComponent,
+    BillerFormModalComponent,
+    ServiceFormModalComponent,
   ],
   templateUrl: './biller-catalog.component.html',
 })

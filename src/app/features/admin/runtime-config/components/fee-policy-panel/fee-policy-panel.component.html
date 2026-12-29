@@ -1,0 +1,135 @@
+<section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <span class="eyebrow-label">Service Fees &amp; Commission</span>
+      <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">Active Fee Policy</h2>
+    </div>
+    @if (updatedAt(); as ts) {
+      <span class="text-xs text-granite">Last updated {{ ts | date: 'medium' }}</span>
+    }
+  </div>
+
+  <form [formGroup]="form()" (ngSubmit)="saved.emit()" class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="fixedFee" class="mb-1.5 block text-xs font-medium text-granite">
+        Fixed Fee (EGP)
+      </label>
+      <input
+        id="fixedFee"
+        type="number"
+        step="0.01"
+        formControlName="fixedFee"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label
+        for="agentCommissionRate"
+        class="mb-1.5 flex items-center justify-between text-xs font-medium text-granite"
+      >
+        <span>Agent Commission Rate (0..1)</span>
+        <span class="font-mono text-ledger-emerald-dark">{{ agentRatePercent() }}</span>
+      </label>
+      <input
+        id="agentCommissionRate"
+        type="number"
+        step="0.01"
+        formControlName="agentCommissionRate"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label
+        for="mobilePercentageRate"
+        class="mb-1.5 flex items-center justify-between text-xs font-medium text-granite"
+      >
+        <span>Mobile Percentage Rate (0..1)</span>
+        <span class="font-mono text-ledger-emerald-dark">{{ mobileRatePercent() }}</span>
+      </label>
+      <input
+        id="mobilePercentageRate"
+        type="number"
+        step="0.001"
+        formControlName="mobilePercentageRate"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="mobileMinimumFee" class="mb-1.5 block text-xs font-medium text-granite">
+        Mobile Minimum Fee (EGP)
+      </label>
+      <input
+        id="mobileMinimumFee"
+        type="number"
+        step="0.01"
+        formControlName="mobileMinimumFee"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="internetTierThreshold" class="mb-1.5 block text-xs font-medium text-granite">
+        Internet Tier Threshold (EGP)
+      </label>
+      <input
+        id="internetTierThreshold"
+        type="number"
+        step="0.01"
+        formControlName="internetTierThreshold"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="internetLowTierFee" class="mb-1.5 block text-xs font-medium text-granite">
+        Internet Low Tier Fee (EGP)
+      </label>
+      <input
+        id="internetLowTierFee"
+        type="number"
+        step="0.01"
+        formControlName="internetLowTierFee"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div>
+      <label for="internetHighTierFee" class="mb-1.5 block text-xs font-medium text-granite">
+        Internet High Tier Fee (EGP)
+      </label>
+      <input
+        id="internetHighTierFee"
+        type="number"
+        step="0.01"
+        formControlName="internetHighTierFee"
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 font-mono text-sm tabular-nums"
+      />
+    </div>
+
+    <div class="sm:col-span-2">
+      <label for="feeReason" class="mb-1.5 block text-xs font-medium text-granite">
+        Audit Reason (required)
+      </label>
+      <input
+        id="feeReason"
+        type="text"
+        formControlName="reason"
+        placeholder="Explain why fee rules are being updated..."
+        class="w-full rounded-[20px] border border-dust-taupe bg-white px-4 py-2.5 text-sm"
+      />
+    </div>
+
+    <div class="sm:col-span-2 flex justify-end">
+      <button
+        type="submit"
+        [disabled]="form().invalid || saving()"
+        class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {{ saving() ? 'Saving...' : 'Save Fee Policy' }}
+      </button>
+    </div>
+  </form>
+</section>

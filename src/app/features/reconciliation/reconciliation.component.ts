@@ -10,20 +10,25 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { FormBuilder, Validators } from '@angular/forms';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
-import { BillerDto, ReconciliationReportView, normalizeHttpError } from '../../core/models';
-import { CatalogApiService, ReconciliationApiService, ToastService } from '../../core/services';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { BillerDto, ReconciliationReportView, normalizeHttpError } from '@ledger-lock/core/models';
 import {
+  CatalogApiService,
+  ReconciliationApiService,
+  ToastService,
+} from '@ledger-lock/core/services';
+import {
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
   SelectFieldComponent,
   SelectOption,
-} from '../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
+  StatusBadgeComponent,
+} from '@ledger-lock/shared';
+import { DiscrepancyTableComponent } from './components/discrepancy-table/discrepancy-table.component';
+import { SettlementUploadModalComponent } from './components/settlement-upload-modal/settlement-upload-modal.component';
 
 @Component({
   selector: 'll-reconciliation',
@@ -31,14 +36,13 @@ import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
-    ReactiveFormsModule,
-    RouterLink,
     PageHeaderComponent,
     SelectFieldComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
     IconComponent,
-    EgpCurrencyPipe,
+    DiscrepancyTableComponent,
+    SettlementUploadModalComponent,
   ],
   templateUrl: './reconciliation.component.html',
 })

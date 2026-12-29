@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { CustomerLookupItem } from '../../../core/models';
-import { WalletApiService } from '../../../core/services';
+import { CustomerLookupItem } from '@ledger-lock/core/models';
+import { WalletApiService } from '@ledger-lock/core/services';
 import { CustomerPickerComponent } from './customer-picker.component';
 
 const MOCK_CUSTOMERS: CustomerLookupItem[] = [

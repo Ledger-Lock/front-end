@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from '../../core/services';
+import { AuthService } from '@ledger-lock/core/services';
 import { LandingComponent } from './landing.component';
 
 describe('LandingComponent', () => {

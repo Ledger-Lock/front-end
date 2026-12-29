@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
-import { ApiError, BillerDto, ReconciliationReportView } from '../../core/models';
-import { CatalogApiService, ReconciliationApiService, ToastService } from '../../core/services';
+import { ApiError, BillerDto, ReconciliationReportView } from '@ledger-lock/core/models';
+import {
+  CatalogApiService,
+  ReconciliationApiService,
+  ToastService,
+} from '@ledger-lock/core/services';
 import { ReconciliationComponent } from './reconciliation.component';
 
 function buildBillers(): BillerDto[] {

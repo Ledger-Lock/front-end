@@ -12,7 +12,14 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    "paths": {
+      "@ledger-lock/core/*": ["./src/app/core/*"],
+      "@ledger-lock/shared": ["./src/app/shared/index.ts"],
+      "@ledger-lock/shared/*": ["./src/app/shared/*"],
+      "@ledger-lock/layout/*": ["./src/app/layout/*"],
+      "@ledger-lock/env/*": ["./src/environments/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

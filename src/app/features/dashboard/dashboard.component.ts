@@ -8,14 +8,17 @@ import {
   LedgerEntryType,
   WalletResponse,
   normalizeHttpError,
-} from '../../core/models';
-import { AuthService, ToastService, WalletApiService } from '../../core/services';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../shared/pipes/egp-currency.pipe';
-import { ShortIdPipe, isLookupablePaymentRef } from '../../shared/pipes/short-id.pipe';
+} from '@ledger-lock/core/models';
+import { AuthService, ToastService, WalletApiService } from '@ledger-lock/core/services';
+import {
+  EgpCurrencyPipe,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
+  ShortIdPipe,
+  StatusBadgeComponent,
+  isLookupablePaymentRef,
+} from '@ledger-lock/shared';
 
 const CREDIT_ENTRY_TYPES = new Set<LedgerEntryType>(['TOP_UP', 'REFUND', 'AGENT_COMMISSION']);
 

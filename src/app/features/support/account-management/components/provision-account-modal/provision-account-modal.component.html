@@ -1,0 +1,212 @@
+@if (open()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      aria-label="Close provision account dialog"
+      (click)="closed.emit()"
+      [disabled]="submitting()"
+      class="fixed inset-0 bg-ink-black/45 backdrop-blur-[2px]"
+    ></button>
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="provision-account-title"
+      class="surface-stadium relative z-10 m-0 max-h-[90svh] w-full max-w-lg overflow-y-auto border border-dust-taupe bg-lifted-cream p-7 text-ink-black card-halo"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="eyebrow-label">Admin Provisioning</span>
+          <h2
+            id="provision-account-title"
+            class="mt-2 text-2xl font-medium tracking-[-0.02em] text-ink-black"
+          >
+            Provision staff account
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closed.emit()"
+          [disabled]="submitting()"
+          aria-label="Close dialog"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dust-taupe text-ink-black hover:bg-canvas-cream disabled:opacity-50"
+        >
+          <ll-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      @if (error(); as pErr) {
+        <div
+          role="alert"
+          class="mt-4 rounded-[18px] border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-950"
+        >
+          {{ pErr }}
+        </div>
+      }
+
+      <form [formGroup]="form()" (ngSubmit)="submitted.emit()" class="mt-6 space-y-4">
+        <div>
+          <span class="block text-sm font-medium text-ink-black">Assigned role</span>
+          <div class="mt-1.5">
+            <ll-select-field
+              ariaLabel="Select staff role"
+              formControlName="role"
+              [options]="roleOptions()"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="prov-first-name" class="block text-sm font-medium text-ink-black">
+              First name
+            </label>
+            <input
+              id="prov-first-name"
+              type="text"
+              formControlName="firstName"
+              placeholder="First name"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="prov-last-name" class="block text-sm font-medium text-ink-black">
+              Last name
+            </label>
+            <input
+              id="prov-last-name"
+              type="text"
+              formControlName="lastName"
+              placeholder="Last name"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="prov-email" class="block text-sm font-medium text-ink-black">
+              Email address
+            </label>
+            <input
+              id="prov-email"
+              type="email"
+              formControlName="email"
+              placeholder="Enter email"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="prov-phone" class="block text-sm font-medium text-ink-black">
+              Phone number
+            </label>
+            <input
+              id="prov-phone"
+              type="tel"
+              formControlName="phoneNumber"
+              placeholder="+20 100 000 0000"
+              class="mt-1.5 w-full rounded-[24px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="prov-password" class="block text-sm font-medium text-ink-black">
+            Initial password
+          </label>
+          <div class="relative mt-1.5">
+            <input
+              id="prov-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Create a strong password"
+              class="w-full rounded-[24px] border border-dust-taupe bg-white py-2.5 pl-4 pr-11 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="passwordToggled.emit()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              class="absolute top-1/2 right-3 -translate-y-1/2 text-granite hover:text-ink-black"
+            >
+              <ll-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="16" />
+            </button>
+          </div>
+
+          <ul
+            aria-label="Password requirements"
+            class="mt-2.5 grid gap-1.5 rounded-[16px] bg-canvas-cream/70 px-4 py-3 text-xs sm:grid-cols-2"
+          >
+            @for (check of passwordChecks(); track check.key) {
+              <li
+                class="flex items-center gap-2"
+                [class.text-ledger-emerald-dark]="check.met"
+                [class.text-granite]="!check.met"
+              >
+                <ll-icon [name]="check.met ? 'check' : 'x'" [size]="13" />
+                <span>{{ check.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div>
+          <label for="prov-confirm-password" class="block text-sm font-medium text-ink-black">
+            Confirm password
+          </label>
+          <div class="relative mt-1.5">
+            <input
+              id="prov-confirm-password"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="Re-enter password"
+              class="w-full rounded-[24px] border border-dust-taupe bg-white py-2.5 pl-4 pr-11 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="confirmPasswordToggled.emit()"
+              [attr.aria-label]="
+                showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'
+              "
+              class="absolute top-1/2 right-3 -translate-y-1/2 text-granite hover:text-ink-black"
+            >
+              <ll-icon [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
+            </button>
+          </div>
+          @if (confirmPasswordTouched && form().hasError('passwordMismatch')) {
+            <p class="mt-1.5 text-xs text-rose-700">Passwords do not match.</p>
+          }
+        </div>
+
+        <div>
+          <label for="prov-reason" class="block text-sm font-medium text-ink-black">
+            Audit reason
+          </label>
+          <textarea
+            id="prov-reason"
+            rows="2"
+            formControlName="reason"
+            placeholder="Reason recorded in immutable audit logs"
+            class="mt-1.5 w-full rounded-[18px] border border-dust-taupe bg-white px-4 py-2.5 text-sm text-ink-black focus:border-ink-black focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closed.emit()"
+            [disabled]="submitting()"
+            class="btn-outlined-pill min-h-11 px-5 text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="form().invalid || submitting()"
+            class="btn-ink-pill min-h-11 px-6 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {{ submitting() ? 'Provisioning...' : 'Provision Account' }}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+}

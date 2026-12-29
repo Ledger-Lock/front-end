@@ -7,7 +7,7 @@ import {
   NavigationStart,
   Router,
 } from '@angular/router';
-import { LoadingBarService } from '../../../core/services/loading-bar.service';
+import { LoadingBarService } from '@ledger-lock/core/services/loading-bar.service';
 
 @Component({
   selector: 'll-top-loading-bar',

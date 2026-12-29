@@ -10,12 +10,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { DailyTotalsResponse, normalizeHttpError } from '../../../core/models';
-import { AdminConfigApiService } from '../../../core/services';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
+import { DailyTotalsResponse, normalizeHttpError } from '@ledger-lock/core/models';
+import { AdminConfigApiService } from '@ledger-lock/core/services';
+import {
+  EgpCurrencyPipe,
+  EmptyStateComponent,
+  IconComponent,
+  PageHeaderComponent,
+} from '@ledger-lock/shared';
 
 @Component({
   selector: 'll-daily-totals',

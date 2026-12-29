@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /wallet
+Disallow: /payments
+Disallow: /support
+Disallow: /reconciliation
+Disallow: /admin
+
+Sitemap: https://ledger-lock.eyadsharkawy.tech/sitemap.xml

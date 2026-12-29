@@ -7,13 +7,13 @@ import {
   ApiError,
   WalletResponse,
   WalletTransactionsResponse,
-} from '../../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AdminAccountsApiService,
   AuthService,
   ToastService,
   WalletApiService,
-} from '../../../core/services';
+} from '@ledger-lock/core/services';
 import { AccountManagementComponent } from './account-management.component';
 
 function buildWallet(): WalletResponse {

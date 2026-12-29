@@ -8,7 +8,7 @@ import {
   BillerDto,
   PaymentInquiryResponse,
   PaymentView,
-} from '../../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AuthService,
   CatalogApiService,
@@ -16,7 +16,7 @@ import {
   PaymentApiService,
   ToastService,
   WalletApiService,
-} from '../../../core/services';
+} from '@ledger-lock/core/services';
 import { PayBillComponent } from './pay-bill.component';
 
 function buildUser(overrides: Partial<AccountDetails> = {}): AccountDetails {

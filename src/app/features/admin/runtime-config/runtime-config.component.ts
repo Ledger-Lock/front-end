@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
@@ -19,17 +18,18 @@ import {
   FraudLimitsView,
   PromotionView,
   normalizeHttpError,
-} from '../../../core/models';
-import { AdminConfigApiService, CatalogApiService, ToastService } from '../../../core/services';
-import { ConfirmReasonDialogComponent } from '../../../shared/components/confirm-reason-dialog/confirm-reason-dialog.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+} from '@ledger-lock/core/models';
+import { AdminConfigApiService, CatalogApiService, ToastService } from '@ledger-lock/core/services';
 import {
-  SelectFieldComponent,
+  ConfirmReasonDialogComponent,
+  IconComponent,
+  PageHeaderComponent,
   SelectOption,
-} from '../../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+} from '@ledger-lock/shared';
+import { FeePolicyPanelComponent } from './components/fee-policy-panel/fee-policy-panel.component';
+import { FraudLimitsPanelComponent } from './components/fraud-limits-panel/fraud-limits-panel.component';
+import { PromotionModalComponent } from './components/promotion-modal/promotion-modal.component';
+import { PromotionsPanelComponent } from './components/promotions-panel/promotions-panel.component';
 
 type ConfigTab = 'fees' | 'promotions' | 'fraud-limits';
 
@@ -38,14 +38,13 @@ type ConfigTab = 'fees' | 'promotions' | 'fraud-limits';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
-    ReactiveFormsModule,
     PageHeaderComponent,
-    SelectFieldComponent,
-    StatusBadgeComponent,
-    EmptyStateComponent,
     IconComponent,
     ConfirmReasonDialogComponent,
+    FeePolicyPanelComponent,
+    PromotionsPanelComponent,
+    PromotionModalComponent,
+    FraudLimitsPanelComponent,
   ],
   templateUrl: './runtime-config.component.html',
 })

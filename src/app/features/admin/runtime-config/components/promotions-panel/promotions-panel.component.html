@@ -1,0 +1,78 @@
+<section class="surface-stadium border border-dust-taupe/70 bg-lifted-cream p-7 card-halo">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="eyebrow-label">Fee Waivers</span>
+      <h2 class="mt-1 text-xl font-medium tracking-[-0.02em] text-ink-black">Biller Promotions</h2>
+    </div>
+    <button
+      type="button"
+      (click)="createRequested.emit()"
+      class="btn-ink-pill min-h-11 px-5 text-sm"
+    >
+      <ll-icon name="plus" [size]="15" />
+      <span>New Promotion</span>
+    </button>
+  </div>
+
+  @if (promotions().length === 0) {
+    <ll-empty-state
+      icon="clock"
+      title="No promotions configured"
+      description="Create a promotion window to waive service fees for a specific biller."
+    />
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] text-left text-sm">
+        <thead class="border-b border-dust-taupe/70 text-xs uppercase tracking-wider text-granite">
+          <tr>
+            <th class="pb-3 pr-4">Biller</th>
+            <th class="pb-3 pr-4">Starts (UTC)</th>
+            <th class="pb-3 pr-4">Ends (UTC)</th>
+            <th class="pb-3 pr-4">Source</th>
+            <th class="pb-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dust-taupe/40">
+          @for (promo of promotions(); track $index) {
+            <tr class="hover:bg-white/60">
+              <td class="py-3.5 pr-4 font-mono font-medium text-ink-black">
+                {{ promo.billerCode }}
+              </td>
+              <td class="py-3.5 pr-4 font-mono text-xs text-granite">
+                {{ promo.startsAt | date: 'medium' }}
+              </td>
+              <td class="py-3.5 pr-4 font-mono text-xs text-granite">
+                {{ promo.endsAt | date: 'medium' }}
+              </td>
+              <td class="py-3.5 pr-4">
+                <ll-status-badge [status]="promo.source" />
+              </td>
+              <td class="py-3.5 text-right">
+                @if (promo.source === 'DATABASE' && promo.id) {
+                  <div class="inline-flex gap-2">
+                    <button
+                      type="button"
+                      (click)="editRequested.emit(promo)"
+                      class="btn-outlined-pill min-h-9 px-3 text-xs"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteRequested.emit(promo)"
+                      class="btn-outlined-pill min-h-9 border-rose-300 px-3 text-xs text-rose-800 hover:bg-rose-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                } @else {
+                  <span class="text-xs text-granite">Static YAML</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

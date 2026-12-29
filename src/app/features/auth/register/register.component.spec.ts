@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { ApiError } from '../../../core/models';
-import { AuthService } from '../../../core/services';
+import { ApiError } from '@ledger-lock/core/models';
+import { AuthService } from '@ledger-lock/core/services';
 import { RegisterComponent } from './register.component';
 
 describe('RegisterComponent', () => {

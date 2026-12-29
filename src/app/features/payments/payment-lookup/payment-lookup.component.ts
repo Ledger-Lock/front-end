@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import {
   Observable,
@@ -32,27 +31,22 @@ import {
   PaymentSummary,
   PaymentView,
   normalizeHttpError,
-} from '../../../core/models';
+} from '@ledger-lock/core/models';
 import {
   AuthService,
   CatalogApiService,
   PaymentApiService,
   ToastService,
-} from '../../../core/services';
-import { ConfirmReasonDialogComponent } from '../../../shared/components/confirm-reason-dialog/confirm-reason-dialog.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+} from '@ledger-lock/core/services';
 import {
-  SelectFieldComponent,
+  ConfirmReasonDialogComponent,
+  IconComponent,
+  PageHeaderComponent,
   SelectOption,
-} from '../../../shared/components/select-field/select-field.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { EgpCurrencyPipe } from '../../../shared/pipes/egp-currency.pipe';
-import { ShortIdPipe, formatCategoryLabel } from '../../../shared/pipes/short-id.pipe';
-
-type DetailTab = 'history' | 'ledger' | 'notifications';
-type RefundModalMode = 'refund-request' | 'refund-approve' | 'refund-reject';
+} from '@ledger-lock/shared';
+import { PaymentDetailComponent } from './components/payment-detail/payment-detail.component';
+import { PaymentQueueComponent } from './components/payment-queue/payment-queue.component';
+import { DetailTab, RefundModalMode } from './payment-lookup.types';
 
 interface DialogMeta {
   title: string;
@@ -101,17 +95,12 @@ const DIALOG_META: Record<RefundModalMode, DialogMeta> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
-    ReactiveFormsModule,
     RouterLink,
     PageHeaderComponent,
-    SelectFieldComponent,
-    StatusBadgeComponent,
-    EmptyStateComponent,
     IconComponent,
     ConfirmReasonDialogComponent,
-    EgpCurrencyPipe,
-    ShortIdPipe,
+    PaymentQueueComponent,
+    PaymentDetailComponent,
   ],
   templateUrl: './payment-lookup.component.html',
 })
@@ -126,7 +115,6 @@ export class PaymentLookupComponent implements OnInit {
   protected readonly authService = inject(AuthService);
 
   protected readonly statusOptions = PAYMENT_STATUS_OPTIONS;
-  protected readonly formatCategory = formatCategoryLabel;
   protected readonly billers = signal<BillerDto[]>([]);
   protected readonly billerFilterOptions = computed<readonly SelectOption[]>(() => [
     { value: '', label: 'All billers' },
